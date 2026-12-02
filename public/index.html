@@ -38,6 +38,7 @@
         </aside>
 
         <div class="auth-panel">
+          <div class="auth-step" id="stepCredentials">
           <div class="auth-tabs" role="tablist" aria-label="Account">
             <button type="button" role="tab" id="tabLogin" data-mode="login" aria-controls="authForm">Log in</button>
             <button type="button" role="tab" id="tabRegister" data-mode="register" aria-controls="authForm">Sign up</button>
@@ -57,6 +58,17 @@
                 <span class="input-status" id="usernameStatus" aria-hidden="true"></span>
               </div>
               <small class="hint" id="usernameHint">3–20 letters, numbers or underscores.</small>
+            </div>
+
+            <div class="field register-only">
+              <label for="email">Email</label>
+              <div class="input-wrap">
+                <span class="input-icon" aria-hidden="true">✉️</span>
+                <input id="email" name="email" type="email" maxlength="254" autocomplete="email" spellcheck="false"
+                  autocapitalize="off" placeholder="you@example.com" aria-describedby="emailHint">
+                <span class="input-status" id="emailStatus" aria-hidden="true"></span>
+              </div>
+              <small class="hint" id="emailHint">We'll send a code here to verify it's you.</small>
             </div>
 
             <div class="field">
@@ -97,6 +109,52 @@
 
           <p class="auth-switch"><span id="switchText">New here?</span>
             <button type="button" class="link-btn" id="switchBtn">Create an account</button></p>
+          </div>
+
+          <!-- Older accounts without an email add one before the code step -->
+          <div class="auth-step" id="stepEmail" hidden>
+            <button type="button" class="back-btn" data-auth-back>← Back to log in</button>
+            <ol class="step-track" aria-label="Login progress">
+              <li class="done">Password</li><li class="active">Email</li><li>Code</li>
+            </ol>
+            <div class="step-icon" aria-hidden="true">✉️</div>
+            <h2>Add your email</h2>
+            <p class="auth-sub">Your account needs an email for two-step verification. We'll send a 6-digit code to confirm it.</p>
+            <form id="emailForm" novalidate>
+              <div class="field">
+                <label for="addEmail">Email</label>
+                <div class="input-wrap">
+                  <span class="input-icon" aria-hidden="true">✉️</span>
+                  <input id="addEmail" type="email" maxlength="254" autocomplete="email" spellcheck="false"
+                    autocapitalize="off" placeholder="you@example.com">
+                </div>
+              </div>
+              <p class="form-error" id="emailError" role="alert"></p>
+              <button type="submit" class="auth-submit" id="emailSubmit">Send code</button>
+            </form>
+          </div>
+
+          <!-- Step 2: enter the code that was emailed -->
+          <div class="auth-step" id="stepVerify" hidden>
+            <button type="button" class="back-btn" data-auth-back>← Back to log in</button>
+            <ol class="step-track" aria-label="Login progress">
+              <li class="done">Password</li><li class="active">Email code</li>
+            </ol>
+            <div class="step-icon" aria-hidden="true">🔐</div>
+            <h2>Check your email</h2>
+            <p class="auth-sub">We sent a 6-digit code to <strong id="verifyEmail"></strong>.
+              Enter it below to <span id="verifyAction">log in</span>.</p>
+            <form id="verifyForm" novalidate>
+              <div class="code-inputs" id="codeInputs" role="group" aria-label="6-digit verification code"></div>
+              <p class="hint code-timer" id="verifyTimer"></p>
+              <p class="form-error" id="verifyError" role="alert"></p>
+              <button type="submit" class="auth-submit" id="verifySubmit">Verify &amp; continue</button>
+            </form>
+            <p class="auth-switch">Didn't get it?
+              <button type="button" class="link-btn" id="resendBtn">Resend code</button></p>
+            <p class="dev-note" id="devNote" hidden>Email sending (SMTP) is not set up, so the code was printed in the
+              <strong>server terminal</strong> instead.</p>
+          </div>
         </div>
       </div>
     </section>

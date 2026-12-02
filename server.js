@@ -9,6 +9,8 @@ const runs = require('./src/runs');
 const banana = require('./src/banana');
 const scores = require('./src/scores');
 const stats = require('./src/stats');
+const verification = require('./src/verification');
+const mailer = require('./src/mailer');
 const { SqliteStore, sessionSecret } = require('./src/session-store');
 
 const app = express();
@@ -49,31 +51,98 @@ function requireUser(req, res, next) {
   if (!req.session.user) return res.status(401).json({ error: 'Please log in' });
   next();
 }
-function respondError(res, error) { res.status(400).json({ error: error.message }); }
+function respondError(res, error) {
+  res.status(error.status || 400).json({ error: error.message, retryAfter: error.retryAfter });
+}
+const regenerate = req => new Promise((resolve, reject) =>
+  req.session.regenerate(err => (err ? reject(err) : resolve())));
+
+// ---- Two-step login: password (step 1) + 6-digit code sent by email (step 2) ----
+// Between the steps the session only holds `pending`; `user` is set after the code is verified.
+const PENDING_TTL = 15 * 60 * 1000;
+
+function pendingOf(req) {
+  const pending = req.session.pending;
+  if (!pending || pending.expiresAt < Date.now()) return null;
+  return pending;
+}
+
+async function beginVerification(req, res, user, purpose, email) {
+  const info = await verification.sendCode(user.id, email, purpose);
+  await regenerate(req); // fresh session id, still not logged in
+  req.session.pending = { userId: user.id, username: user.username, purpose, email, expiresAt: Date.now() + PENDING_TTL };
+  res.json({ verify: { ...info, purpose } });
+}
 
 app.get('/api/health', (_, res) => res.json({ status: 'OK', game: 'Strawberry Outbreak' }));
+
+// Sign up step 1: create the account (email unverified) and email a code.
 app.post('/api/auth/register', async (req, res) => {
   try {
-    const user = await auth.register(req.body.username, req.body.password, req.body.avatar);
-    req.session.regenerate(err => {
-      if (err) return respondError(res, err);
-      req.session.user = user;
-      res.json({ user });
-    });
+    const user = await auth.register(req.body.username, req.body.password, req.body.email);
+    await beginVerification(req, res, user, 'register', user.email);
   } catch (error) { respondError(res, error); }
 });
+
+// Log in step 1: check the password, then email a code (or ask for an email first).
 app.post('/api/auth/login', async (req, res) => {
   try {
     const user = await auth.login(req.body.username, req.body.password);
-    req.session.regenerate(err => {
-      if (err) return respondError(res, err);
-      req.session.user = user;
-      res.json({ user });
-    });
+    if (!user.email) {
+      // Account created before email verification existed: it must add one first.
+      await regenerate(req);
+      req.session.pending = { userId: user.id, username: user.username, purpose: 'add-email', email: null,
+        expiresAt: Date.now() + PENDING_TTL };
+      return res.json({ needsEmail: true });
+    }
+    await beginVerification(req, res, user, 'login', user.email);
   } catch (error) { respondError(res, error); }
 });
+
+// Older accounts: provide an email address, which is then verified with a code.
+app.post('/api/auth/email', async (req, res) => {
+  try {
+    const pending = pendingOf(req);
+    if (!pending || pending.purpose !== 'add-email') return res.status(401).json({ error: 'Please log in again' });
+    const email = verification.normalizeEmail(req.body.email);
+    if (auth.emailTaken(email, pending.userId)) throw new Error('This email is already used by another account');
+    await beginVerification(req, res, { id: pending.userId, username: pending.username }, 'add-email', email);
+  } catch (error) { respondError(res, error); }
+});
+
+// Step 2: check the emailed code; only now is the player logged in.
+app.post('/api/auth/verify', async (req, res) => {
+  try {
+    const pending = pendingOf(req);
+    if (!pending || !pending.email) return res.status(401).json({ error: 'Your verification expired. Please log in again.' });
+    const email = verification.checkCode(pending.userId, req.body.code, pending.purpose);
+    const user = auth.markEmailVerified(pending.userId, email);
+    await regenerate(req); // new session id for the logged-in session (prevents session fixation)
+    req.session.user = user;
+    res.json({ user });
+  } catch (error) { respondError(res, error); }
+});
+
+app.post('/api/auth/resend', async (req, res) => {
+  try {
+    const pending = pendingOf(req);
+    if (!pending || !pending.email) return res.status(401).json({ error: 'Your verification expired. Please log in again.' });
+    await beginVerification(req, res, { id: pending.userId, username: pending.username }, pending.purpose, pending.email);
+  } catch (error) { respondError(res, error); }
+});
+
+app.post('/api/auth/cancel', (req, res) => {
+  delete req.session.pending;
+  res.json({ ok: true });
+});
+
 app.get('/api/auth/me', (req, res) => {
-  res.json({ user: req.session.user ? auth.getUser(req.session.user.id) : null });
+  if (req.session.user) return res.json({ user: auth.getUser(req.session.user.id) });
+  const pending = pendingOf(req);
+  res.json({
+    user: null,
+    pending: pending && { purpose: pending.purpose, email: pending.email && verification.maskEmail(pending.email) }
+  });
 });
 app.post('/api/auth/logout', (req, res) => req.session.destroy(() => res.json({ ok: true })));
 
@@ -126,7 +195,16 @@ app.get('/api/me/stats', requireUser, (req, res) => {
 });
 app.get('/api/leaderboard', (_, res) => res.json({ entries: scores.list() }));
 
+// Prints whether verification emails will really be sent, and why not if they won't.
+async function reportEmailStatus() {
+  console.log(mailer.describe());
+  if (!mailer.configured) return;
+  const check = await mailer.verify();
+  console.log(check.ok ? 'Email: connected to the mail server ✔' : `Email: NOT working — ${check.reason}`);
+}
+
 function start() {
+  reportEmailStatus();
   if (TRUST_PROXY) {
     // TLS is handled by the proxy in front of us.
     return app.listen(PORT, () => console.log(`Game listening on port ${PORT} behind an HTTPS proxy`));

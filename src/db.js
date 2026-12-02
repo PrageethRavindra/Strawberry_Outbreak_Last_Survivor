@@ -57,10 +57,26 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_scores_score ON scores(score DESC);
 `);
 
-// Upgrade databases created before avatars existed.
-if (!db.prepare('PRAGMA table_info(users)').all().some(column => column.name === 'avatar')) {
-  db.exec("ALTER TABLE users ADD COLUMN avatar TEXT NOT NULL DEFAULT 'soldier'");
-}
+// Email two-step verification: add email columns to older databases, plus the codes table.
+const userColumns = db.prepare('PRAGMA table_info(users)').all().map(column => column.name);
+if (!userColumns.includes('email')) db.exec('ALTER TABLE users ADD COLUMN email TEXT');
+if (!userColumns.includes('email_verified')) db.exec('ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0');
+db.exec(`
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users(email COLLATE NOCASE);
+
+  CREATE TABLE IF NOT EXISTS verification_codes (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    email      TEXT NOT NULL,
+    purpose    TEXT NOT NULL CHECK (purpose IN ('register', 'login', 'add-email')),
+    code_hash  TEXT NOT NULL,
+    attempts   INTEGER NOT NULL DEFAULT 0,
+    expires_at INTEGER NOT NULL,
+    used_at    INTEGER,
+    created_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_codes_user ON verification_codes(user_id, created_at);
+`);
 
 // Runs fn inside a transaction; rolls back if it throws.
 function transaction(fn) {

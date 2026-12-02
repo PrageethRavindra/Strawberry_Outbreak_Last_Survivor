@@ -59,6 +59,23 @@ Your browser will warn about the self-signed certificate once; accept it for loc
 | `TRUST_PROXY` | unset | Set (e.g. `1`) when an HTTPS reverse proxy terminates TLS; the server then listens on plain HTTP on `PORT` |
 | `SESSION_SECRET` | generated, stored in SQLite | Secret used to sign session cookies |
 
+## Two-step email verification
+
+Signing up and logging in both take two steps:
+
+1. Player name and password (sign up also asks for an email address).
+2. A 6-digit code is emailed to the player. Only after entering it is the player logged in.
+
+Accounts created before this feature are asked to add and verify an email the next time they log in.
+Codes are stored only as salted SHA-256 hashes, expire after 10 minutes, allow 5 wrong attempts,
+and can be resent after 30 seconds (at most 6 per hour).
+
+**Sending real email:** copy `.env.example` to `.env` and fill in your SMTP settings (for Gmail, use an
+[App password](https://myaccount.google.com/apppasswords)). `npm start` loads `.env` automatically.
+Run `npm run mail:test` to check the settings; it connects to the mail server and sends you a test email.
+Without SMTP settings (or, outside production, if sending fails) the code is printed in the server terminal
+instead, which is handy for local demos. The server also prints the email status when it starts.
+
 ## Technology
 
 - HTML5 Canvas
