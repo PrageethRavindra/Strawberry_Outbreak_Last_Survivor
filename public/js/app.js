@@ -50,6 +50,13 @@
     show('resultScreen');
   }
 
+  // Runs once the emailed code was verified (step 2) and the player is logged in.
+  window.AuthUI.onAuthenticated(user => {
+    player = user;
+    byId('accountName').textContent = player.username;
+    show('menu');
+  });
+
   byId('authForm').addEventListener('submit', async e => {
     e.preventDefault();
     const auth = window.AuthUI;
@@ -57,11 +64,8 @@
     if (problem) return auth.showError(problem);
     auth.setBusy(true);
     try {
-      const data = await window.GameApi.post(`/api/auth/${auth.mode()}`, auth.credentials());
-      auth.rememberAccount();
-      player = data.user;
-      byId('accountName').textContent = player.username;
-      show('menu');
+      // Step 1 (password). The reply asks for step 2: the code emailed to the player.
+      auth.handleResponse(await window.GameApi.post(`/api/auth/${auth.mode()}`, auth.credentials()));
     } catch (error) {
       auth.showError(error.message);
     } finally {
@@ -185,9 +189,13 @@
 
   (async function init() {
     try {
-      const { user } = await window.GameApi.get('/api/auth/me');
+      const { user, pending } = await window.GameApi.get('/api/auth/me');
       player = user;
-      if (!user) return show('authSection');
+      if (!user) {
+        show('authSection');
+        if (pending) window.AuthUI.resume(pending); // reloaded in the middle of email verification
+        return;
+      }
       byId('accountName').textContent = user.username;
       show('menu');
     } catch (error) { show('authSection'); window.AuthUI.showError(error.message); }

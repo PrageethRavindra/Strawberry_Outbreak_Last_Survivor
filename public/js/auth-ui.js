@@ -6,9 +6,11 @@
   const username = $('username');
   const password = $('password');
   const confirm = $('passwordConfirm');
+  const email = $('email');
   const submit = $('authSubmit');
   const errorBox = $('authError');
   const USERNAME_RULE = /^[a-zA-Z0-9_]{3,20}$/;
+  const EMAIL_RULE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   const ACCOUNT_FLAG = 'strawberry-has-account';
 
   const copy = {
@@ -110,6 +112,17 @@
       setState(nameWrap, $('usernameStatus'), $('usernameHint'), 'bad', reason);
     }
 
+    // Email (sign up only)
+    const mail = email.value.trim();
+    const emailWrap = email.closest('.input-wrap');
+    if (!register || mail === '') {
+      setState(emailWrap, $('emailStatus'), $('emailHint'), '', "We'll send a code here to verify it's you.");
+    } else if (EMAIL_RULE.test(mail)) {
+      setState(emailWrap, $('emailStatus'), $('emailHint'), 'ok', "We'll send a 6-digit code to this address.");
+    } else {
+      setState(emailWrap, $('emailStatus'), $('emailHint'), 'bad', 'Enter a valid email, like name@example.com.');
+    }
+
     // Password strength (sign up only)
     const bar = $('strengthBar');
     if (register && password.value) {
@@ -136,7 +149,7 @@
     }
   }
 
-  for (const input of [username, password, confirm]) {
+  for (const input of [username, email, password, confirm]) {
     input.addEventListener('input', () => { clearError(); refresh(); });
   }
 
@@ -206,6 +219,7 @@
     if (!password.value) { password.focus(); return 'Enter your password.'; }
     if (mode === 'register') {
       if (!USERNAME_RULE.test(name)) { username.focus(); return 'Player name must be 3–20 letters, numbers or underscores.'; }
+      if (!EMAIL_RULE.test(email.value.trim())) { email.focus(); return 'Enter a valid email address.'; }
       if (password.value.length < 8) { password.focus(); return 'Password must be at least 8 characters.'; }
       if (password.value !== confirm.value) { confirm.focus(); return 'The two passwords do not match.'; }
     }
@@ -231,8 +245,193 @@
     try { localStorage.setItem(ACCOUNT_FLAG, '1'); } catch { /* ignore */ }
   }
 
+  // ---- Two-step verification (step 2: code sent by email) -------------------
+  const steps = { credentials: $('stepCredentials'), email: $('stepEmail'), verify: $('stepVerify') };
+  const ACTIONS = { register: 'finish creating your account', login: 'log in', 'add-email': 'confirm your email' };
+  let onAuthenticated = () => {};
+  let timer = null;
+  let verifying = false;
+
+  function showStep(name) {
+    for (const [key, el] of Object.entries(steps)) el.hidden = key !== name;
+  }
+  function shake() {
+    card.classList.remove('shake');
+    void card.offsetWidth; // restart the animation
+    card.classList.add('shake');
+  }
+  function buttonBusy(button, busy) {
+    button.disabled = busy;
+    button.classList.toggle('loading', busy);
+    button.setAttribute('aria-busy', String(busy));
+  }
+
+  // Six one-digit boxes: auto-advance, backspace to go back, paste/autofill a whole code.
+  const codeBox = $('codeInputs');
+  const boxes = Array.from({ length: 6 }, (_, i) => {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.inputMode = 'numeric';
+    input.autocomplete = i === 0 ? 'one-time-code' : 'off';
+    input.setAttribute('aria-label', `Digit ${i + 1} of 6`);
+    input.addEventListener('input', () => {
+      const digits = input.value.replace(/\D/g, '');
+      if (digits.length > 1) return fillCode(digits, i);
+      input.value = digits;
+      input.classList.toggle('filled', digits !== '');
+      $('verifyError').textContent = '';
+      codeBox.classList.remove('bad');
+      if (digits && i < 5) boxes[i + 1].focus();
+      submitWhenComplete();
+    });
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Backspace' && !input.value && i > 0) {
+        e.preventDefault();
+        boxes[i - 1].value = '';
+        boxes[i - 1].classList.remove('filled');
+        boxes[i - 1].focus();
+      } else if (e.key === 'ArrowLeft' && i > 0) boxes[i - 1].focus();
+      else if (e.key === 'ArrowRight' && i < 5) boxes[i + 1].focus();
+    });
+    input.addEventListener('paste', e => {
+      e.preventDefault();
+      fillCode((e.clipboardData.getData('text') || '').replace(/\D/g, ''), 0);
+    });
+    input.addEventListener('focus', () => input.select());
+    codeBox.appendChild(input);
+    return input;
+  });
+  const enteredCode = () => boxes.map(box => box.value).join('');
+  function fillCode(digits, start) {
+    digits.slice(0, 6 - start).split('').forEach((digit, k) => {
+      boxes[start + k].value = digit;
+      boxes[start + k].classList.add('filled');
+    });
+    boxes[Math.min(start + digits.length, 5)].focus();
+    submitWhenComplete();
+  }
+  function resetCode() {
+    for (const box of boxes) { box.value = ''; box.classList.remove('filled'); }
+    codeBox.classList.remove('bad');
+  }
+  function submitWhenComplete() {
+    if (/^\d{6}$/.test(enteredCode())) $('verifyForm').requestSubmit();
+  }
+
+  // Countdown for code expiry and the resend button.
+  function startTimer(expiresIn, resendIn) {
+    clearInterval(timer);
+    let expires = expiresIn;
+    let resend = resendIn;
+    const resendBtn = $('resendBtn');
+    const tick = () => {
+      if (expires === undefined) $('verifyTimer').textContent = '';
+      else if (expires > 0) $('verifyTimer').textContent = `Code expires in ${Math.floor(expires / 60)}:${String(expires % 60).padStart(2, '0')}`;
+      else $('verifyTimer').textContent = 'This code has expired — request a new one.';
+      resendBtn.disabled = resend > 0;
+      resendBtn.textContent = resend > 0 ? `Resend code (${resend}s)` : 'Resend code';
+      if (expires > 0) expires--;
+      if (resend > 0) resend--;
+    };
+    tick();
+    timer = setInterval(tick, 1000);
+  }
+
+  function showVerify(info) {
+    showStep('verify');
+    $('verifyEmail').textContent = info.email || 'your email';
+    $('verifyAction').textContent = ACTIONS[info.purpose] || 'log in';
+    $('devNote').hidden = info.delivered !== false;
+    $('verifyError').textContent = '';
+    resetCode();
+    startTimer(info.expiresIn, info.resendIn || 0);
+    boxes[0].focus();
+  }
+
+  function showAddEmail() {
+    clearInterval(timer);
+    showStep('email');
+    $('emailError').textContent = '';
+    $('addEmail').value = '';
+    $('addEmail').focus();
+  }
+
+  function finish(user) {
+    clearInterval(timer);
+    rememberAccount();
+    showStep('credentials');
+    onAuthenticated(user);
+  }
+
+  // Handles the reply to step 1 (log in / sign up).
+  function handleResponse(data) {
+    if (data.user) return finish(data.user);
+    if (data.verify) return showVerify(data.verify);
+    if (data.needsEmail) return showAddEmail();
+  }
+
+  $('verifyForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (verifying) return;
+    if (!/^\d{6}$/.test(enteredCode())) { $('verifyError').textContent = 'Enter all 6 digits of the code.'; return; }
+    verifying = true;
+    buttonBusy($('verifySubmit'), true);
+    try {
+      const { user } = await window.GameApi.post('/api/auth/verify', { code: enteredCode() });
+      finish(user);
+    } catch (error) {
+      $('verifyError').textContent = error.message;
+      shake();
+      resetCode();
+      codeBox.classList.add('bad');
+      boxes[0].focus();
+    } finally {
+      verifying = false;
+      buttonBusy($('verifySubmit'), false);
+    }
+  });
+
+  $('resendBtn').addEventListener('click', async () => {
+    $('resendBtn').disabled = true;
+    try {
+      const { verify } = await window.GameApi.post('/api/auth/resend');
+      showVerify(verify);
+      $('verifyTimer').textContent = 'A new code is on its way.';
+    } catch (error) {
+      $('verifyError').textContent = error.message;
+      $('resendBtn').disabled = false;
+    }
+  });
+
+  $('emailForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const value = $('addEmail').value.trim();
+    if (!EMAIL_RULE.test(value)) { $('emailError').textContent = 'Enter a valid email address.'; shake(); return; }
+    buttonBusy($('emailSubmit'), true);
+    try {
+      handleResponse(await window.GameApi.post('/api/auth/email', { email: value }));
+    } catch (error) {
+      $('emailError').textContent = error.message;
+      shake();
+    } finally {
+      buttonBusy($('emailSubmit'), false);
+    }
+  });
+
+  for (const back of document.querySelectorAll('[data-auth-back]')) {
+    back.addEventListener('click', () => {
+      window.GameApi.post('/api/auth/cancel').catch(() => {});
+      clearInterval(timer);
+      password.value = '';
+      showStep('credentials');
+      setMode(mode);
+    });
+  }
+
   // Called whenever the auth screen is shown.
   function onShow() {
+    clearInterval(timer);
+    showStep('credentials');
     password.value = '';
     confirm.value = '';
     setBusy(false);
@@ -241,11 +440,20 @@
     (username.value ? password : username).focus();
   }
 
+  // After a page reload in the middle of verification.
+  function resume(pending) {
+    if (pending.purpose === 'add-email' && !pending.email) return showAddEmail();
+    showVerify({ email: pending.email, purpose: pending.purpose });
+  }
+
   setMode(mode, false);
 
   window.AuthUI = {
     mode: () => mode,
-    credentials: () => ({ username: username.value.trim(), password: password.value }),
-    validate, showError, clearError, setBusy, rememberAccount, onShow
+    credentials: () => mode === 'register'
+      ? { username: username.value.trim(), email: email.value.trim(), password: password.value }
+      : { username: username.value.trim(), password: password.value },
+    onAuthenticated: callback => { onAuthenticated = callback; },
+    validate, showError, clearError, setBusy, rememberAccount, onShow, handleResponse, resume
   };
 })();
