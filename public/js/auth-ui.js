@@ -454,10 +454,7 @@
   window.AuthUI = {
     mode: () => mode,
     credentials: () => mode === 'register'
-      ? { username: username.value.trim(), password: password.value, avatar: signupAvatar.value }
-      : { username: username.value.trim(), password: password.value },
-    validate, showError, clearError, setBusy, rememberAccount, onShow
-      ? { username: username.value.trim(), email: email.value.trim(), password: password.value }
+      ? { username: username.value.trim(), email: email.value.trim(), password: password.value, avatar: signupAvatar.value }
       : { username: username.value.trim(), password: password.value },
     onAuthenticated: callback => { onAuthenticated = callback; },
     validate, showError, clearError, setBusy, rememberAccount, onShow, handleResponse, resume

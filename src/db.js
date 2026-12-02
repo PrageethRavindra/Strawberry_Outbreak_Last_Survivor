@@ -57,8 +57,9 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_scores_score ON scores(score DESC);
 `);
 
-// Email two-step verification: add email columns to older databases, plus the codes table.
+// Upgrade older databases (avatar and email columns), plus the verification codes table.
 const userColumns = db.prepare('PRAGMA table_info(users)').all().map(column => column.name);
+if (!userColumns.includes('avatar')) db.exec("ALTER TABLE users ADD COLUMN avatar TEXT NOT NULL DEFAULT 'soldier'");
 if (!userColumns.includes('email')) db.exec('ALTER TABLE users ADD COLUMN email TEXT');
 if (!userColumns.includes('email_verified')) db.exec('ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0');
 db.exec(`

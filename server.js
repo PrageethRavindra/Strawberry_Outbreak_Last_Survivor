@@ -79,7 +79,7 @@ app.get('/api/health', (_, res) => res.json({ status: 'OK', game: 'Strawberry Ou
 // Sign up step 1: create the account (email unverified) and email a code.
 app.post('/api/auth/register', async (req, res) => {
   try {
-    const user = await auth.register(req.body.username, req.body.password, req.body.email);
+    const user = await auth.register(req.body.username, req.body.password, req.body.email, req.body.avatar);
     await beginVerification(req, res, user, 'register', user.email);
   } catch (error) { respondError(res, error); }
 });

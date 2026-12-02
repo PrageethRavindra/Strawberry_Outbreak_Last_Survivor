@@ -8,9 +8,9 @@ const scores = require('../src/scores');
 const stats = require('../src/stats');
 
 test('players get a default avatar, can pick one at sign up and change it later', async () => {
-  const plain = await auth.register('Avatar_Default', 'password123');
+  const plain = await auth.register('Avatar_Default', 'password123', 'avatar_default@example.com');
   assert.equal(plain.avatar, 'soldier');
-  const ninja = await auth.register('Avatar_Ninja', 'password123', 'ninja');
+  const ninja = await auth.register('Avatar_Ninja', 'password123', 'avatar_ninja@example.com', 'ninja');
   assert.equal(ninja.avatar, 'ninja');
   assert.equal((await auth.login('Avatar_Ninja', 'password123')).avatar, 'ninja');
   assert.equal(auth.setAvatar(ninja.id, 'robot').avatar, 'robot');
@@ -18,15 +18,15 @@ test('players get a default avatar, can pick one at sign up and change it later'
 });
 
 test('unknown avatars are rejected', async () => {
-  await assert.rejects(() => auth.register('Avatar_Bad', 'password123', 'dragon'), /Unknown avatar/);
-  const user = await auth.register('Avatar_Ok', 'password123');
+  await assert.rejects(() => auth.register('Avatar_Bad', 'password123', 'avatar_bad@example.com', 'dragon'), /Unknown avatar/);
+  const user = await auth.register('Avatar_Ok', 'password123', 'avatar_ok@example.com');
   assert.throws(() => auth.setAvatar(user.id, '<script>'), /Unknown avatar/);
   assert.throws(() => auth.setAvatar(user.id, 42), /Unknown avatar/);
   assert.equal(auth.getUser(user.id).avatar, 'soldier');
 });
 
 test('leaderboard entries include the player avatar', async () => {
-  const user = await auth.register('Avatar_Board', 'password123', 'wizard');
+  const user = await auth.register('Avatar_Board', 'password123', 'avatar_board@example.com', 'wizard');
   scores.record(user.id, user.username, { ...runs.start(user.id), status: 'won', score: 9999, revivesUsed: 0 });
   const top = scores.list()[0];
   assert.equal(top.username, 'Avatar_Board');
@@ -35,7 +35,7 @@ test('leaderboard entries include the player avatar', async () => {
 });
 
 test('player stats summarise runs, wins and puzzles', async () => {
-  const user = await auth.register('Stats_User', 'password123');
+  const user = await auth.register('Stats_User', 'password123', 'stats_user@example.com');
   assert.deepEqual(stats.forUser(user.id), {
     runsPlayed: 0, wins: 0, bestScore: 0, furthestStage: 0, puzzlesAttempted: 0, puzzlesSolved: 0
   });
@@ -54,7 +54,7 @@ test('player stats summarise runs, wins and puzzles', async () => {
 });
 
 test('registers and logs in users stored in SQLite', async () => {
-  const user = await auth.register('Berry_Fan', 'password123');
+  const user = await auth.register('Berry_Fan', 'password123', 'berry_fan@example.com');
   const row = db.prepare('SELECT username, password_hash FROM users WHERE id = ?').get(user.id);
   assert.equal(row.username, 'Berry_Fan');
   assert.notEqual(row.password_hash, 'password123'); // only the bcrypt hash is stored
@@ -63,12 +63,12 @@ test('registers and logs in users stored in SQLite', async () => {
 });
 
 test('usernames are unique regardless of letter case', async () => {
-  await auth.register('CaseUser', 'password123');
-  await assert.rejects(() => auth.register('caseuser', 'password123'), /already exists/);
+  await auth.register('CaseUser', 'password123', 'caseuser@example.com');
+  await assert.rejects(() => auth.register('caseuser', 'password123', 'caseuser@example.com'), /already exists/);
 });
 
 test('every rescue answer is logged for the run', async () => {
-  const user = await auth.register('PuzzleLog', 'password123');
+  const user = await auth.register('PuzzleLog', 'password123', 'puzzlelog@example.com');
   const run = runs.start(user.id);
   runs.die(user.id);
   runs.pendingPuzzle(user.id, { question: 'https://www.sanfoh.com/a.png', solution: 3 });
@@ -81,7 +81,7 @@ test('every rescue answer is logged for the run', async () => {
 });
 
 test('finished runs are kept as history and a new run starts fresh', async () => {
-  const user = await auth.register('History', 'password123');
+  const user = await auth.register('History', 'password123', 'history@example.com');
   const first = runs.start(user.id);
   runs.forfeit(user.id);
   const second = runs.start(user.id);
@@ -92,8 +92,8 @@ test('finished runs are kept as history and a new run starts fresh', async () =>
 });
 
 test('leaderboard records a won run once, highest score first', async () => {
-  const a = await auth.register('Winner_A', 'password123');
-  const b = await auth.register('Winner_B', 'password123');
+  const a = await auth.register('Winner_A', 'password123', 'winner_a@example.com');
+  const b = await auth.register('Winner_B', 'password123', 'winner_b@example.com');
   const runA = { ...runs.start(a.id), status: 'won', score: 600, revivesUsed: 2 };
   const runB = { ...runs.start(b.id), status: 'won', score: 600, revivesUsed: 0 };
   scores.record(a.id, a.username, runA);
