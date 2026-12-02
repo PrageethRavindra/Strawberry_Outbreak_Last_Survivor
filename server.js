@@ -11,6 +11,7 @@ const scores = require('./src/scores');
 const stats = require('./src/stats');
 const verification = require('./src/verification');
 const mailer = require('./src/mailer');
+const armory = require('./src/armory');
 const { SqliteStore, sessionSecret } = require('./src/session-store');
 
 const app = express();
@@ -74,7 +75,7 @@ async function beginVerification(req, res, user, purpose, email) {
   res.json({ verify: { ...info, purpose } });
 }
 
-app.get('/api/health', (_, res) => res.json({ status: 'OK', game: 'Strawberry Outbreak' }));
+app.get('/api/health', (_, res) => res.json({ status: 'OK', game: 'Neon Outbreak' }));
 
 // Sign up step 1: create the account (email unverified) and email a code.
 app.post('/api/auth/register', async (req, res) => {
@@ -189,6 +190,29 @@ app.post('/api/me/avatar', requireUser, (req, res) => {
     req.session.user = { ...req.session.user, avatar: user.avatar };
     res.json({ user });
   } catch (error) { respondError(res, error); }
+});
+// ---- Armory: equip weapons, and unlock new ones by solving Banana puzzles ----
+app.get('/api/armory', requireUser, (req, res) => {
+  try { res.json({ armory: armory.summary(req.session.user.id) }); }
+  catch (error) { respondError(res, error); }
+});
+app.post('/api/armory/equip', requireUser, (req, res) => {
+  try { res.json({ armory: armory.equip(req.session.user.id, req.body.weapon) }); }
+  catch (error) { respondError(res, error); }
+});
+// Unlock step 1: returns the next Banana puzzle for the chosen locked weapon.
+app.post('/api/armory/puzzle', requireUser, async (req, res) => {
+  try {
+    res.json({ puzzle: await armory.startPurchase(req.session.user.id, req.body.weapon, banana.getPuzzle) });
+  } catch (error) {
+    if (error instanceof armory.ArmoryError) return respondError(res, error);
+    res.status(503).json({ error: 'Banana API unavailable. Try again in a moment.' });
+  }
+});
+// Unlock step 2: a correct answer counts towards the weapon; the last one unlocks + equips it.
+app.post('/api/armory/answer', requireUser, (req, res) => {
+  try { res.json(armory.answerPurchase(req.session.user.id, req.body.answer)); }
+  catch (error) { respondError(res, error); }
 });
 app.get('/api/me/stats', requireUser, (req, res) => {
   res.json({ stats: stats.forUser(req.session.user.id) });

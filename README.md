@@ -1,5 +1,5 @@
 
-# Strawberry Outbreak - Last Survivor
+# Neon Outbreak - Last Survivor
 
 A 2D survival shooting game built for the
 CIS046-3 Software for Enterprise assignment.
@@ -13,6 +13,27 @@ CIS046-3 Software for Enterprise assignment.
 - A maximum of three revivals is allowed per run.
 - The fourth death ends the game.
 
+## Armory (weapons)
+
+Every survivor can carry one of five weapons. The equipped weapon is shown in the avatar's hands on the menu,
+in the game and on the leaderboard.
+
+| Weapon | Puzzles to unlock | Style |
+|---|---|---|
+| Neon Blaster | free | Reliable starter sidearm |
+| Scatter Gun | 1 | 5-pellet spread, short range |
+| Pulse SMG | 2 | Very fast fire rate |
+| Plasma Launcher | 3 | Explodes and damages every zombie in the blast |
+| Rail Lance | 5 | Heavy shot that pierces every zombie in a line |
+
+- Weapons are unlocked by solving Banana API puzzles. Each correct answer counts towards the chosen weapon
+  (progress is saved); the last required answer unlocks and equips it.
+- A wrong answer keeps your progress but adds one more puzzle to that weapon's requirement
+  (e.g. Pulse SMG goes from 2 to 3), and the next puzzle is only available after a 20-second cool-down.
+- Asking again for the same weapon returns the same unanswered puzzle, so hard ones cannot be skipped.
+- Puzzle counts and ownership are checked on the server (`src/weapons.js`, `src/armory.js`);
+  the puzzle solution never leaves the server.
+
 ## Controls
 
 - Move: WASD / arrow keys, or drag on the game area (touch screens)
@@ -25,7 +46,8 @@ CIS046-3 Software for Enterprise assignment.
 ## Database
 
 Game data is stored in SQLite using Node's built-in `node:sqlite` module (Node.js 22.13 or newer, no extra package needed).
-The file is `data/strawberry.db` (override with `DB_FILE` or `DATA_DIR`).
+The file is `data/neon-outbreak.db` (override with `DB_FILE` or `DATA_DIR`).
+A database from the game's earlier name (`data/strawberry.db`) is renamed automatically on start-up, so accounts are kept.
 
 | Table | Contents |
 |---|---|
@@ -33,6 +55,9 @@ The file is `data/strawberry.db` (override with `DB_FILE` or `DATA_DIR`).
 | `runs` | Every game run: stage, status, revivals used, pending puzzle, score |
 | `rescue_attempts` | Every Banana puzzle answer: question, correct solution, player's answer, correct or not |
 | `scores` | Leaderboard entries for won runs |
+| `owned_weapons` | Weapons each player has unlocked (`users.weapon` holds the equipped weapon) |
+| `weapon_puzzles` | The Banana puzzle a player is currently solving to unlock a weapon |
+| `weapon_attempts` | Every answer given to a weapon puzzle (correct answers are the unlock progress) |
 | `sessions` | Login sessions (so players stay logged in across server restarts; expired rows are pruned automatically) |
 | `settings` | The generated session-signing secret, used when `SESSION_SECRET` is not set |
 

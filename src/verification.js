@@ -77,14 +77,14 @@ async function sendCode(userId, email, purpose) {
   try {
     result = await mailer.send({
       to: email,
-      subject: 'Your Strawberry Outbreak verification code',
+      subject: 'Your Neon Outbreak verification code',
       text: `Your verification code is ${code}\n\nEnter it in the game to ${action}. ` +
         'It expires in 10 minutes.\nIf this was not you, ignore this email and nobody can log in without the code.',
-      html: `<div style="font-family:Arial,sans-serif;max-width:420px;margin:auto;padding:24px;background:#111a2e;color:#f1f5f9;border-radius:16px">
-        <h2 style="margin:0 0 8px;color:#fb7185">🍓 Strawberry Outbreak</h2>
+      html: `<div style="font-family:Arial,sans-serif;max-width:420px;margin:auto;padding:24px;background:#0a0c1f;color:#e9ecff;border-radius:16px;border:1px solid #2a2f66">
+        <h2 style="margin:0 0 8px;color:#22e1ff;letter-spacing:2px;text-transform:uppercase">Neon Outbreak</h2>
         <p>Enter this code in the game to ${action}:</p>
-        <p style="font-size:34px;font-weight:bold;letter-spacing:8px;margin:16px 0;color:#fde047">${code}</p>
-        <p style="color:#94a3b8;font-size:13px">It expires in 10 minutes. If this was not you, ignore this email —
+        <p style="font-size:34px;font-weight:bold;letter-spacing:8px;margin:16px 0;color:#ff3ea5">${code}</p>
+        <p style="color:#8d95c4;font-size:13px">It expires in 10 minutes. If this was not you, ignore this email —
         nobody can log in without the code.</p></div>`
     });
   } catch (error) {

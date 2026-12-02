@@ -54,12 +54,12 @@ test('player stats summarise runs, wins and puzzles', async () => {
 });
 
 test('registers and logs in users stored in SQLite', async () => {
-  const user = await auth.register('Berry_Fan', 'password123', 'berry_fan@example.com');
+  const user = await auth.register('Neon_Fan', 'password123', 'neon_fan@example.com');
   const row = db.prepare('SELECT username, password_hash FROM users WHERE id = ?').get(user.id);
-  assert.equal(row.username, 'Berry_Fan');
+  assert.equal(row.username, 'Neon_Fan');
   assert.notEqual(row.password_hash, 'password123'); // only the bcrypt hash is stored
-  assert.deepEqual(await auth.login('Berry_Fan', 'password123'), user);
-  await assert.rejects(() => auth.login('Berry_Fan', 'wrong-password'), /Incorrect/);
+  assert.deepEqual(await auth.login('Neon_Fan', 'password123'), user);
+  await assert.rejects(() => auth.login('Neon_Fan', 'wrong-password'), /Incorrect/);
 });
 
 test('usernames are unique regardless of letter case', async () => {

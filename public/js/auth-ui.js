@@ -11,7 +11,7 @@
   const errorBox = $('authError');
   const USERNAME_RULE = /^[a-zA-Z0-9_]{3,20}$/;
   const EMAIL_RULE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-  const ACCOUNT_FLAG = 'strawberry-has-account';
+  const ACCOUNT_FLAG = 'neon-has-account';
 
   const copy = {
     login: {
@@ -35,7 +35,10 @@
   };
 
   let mode = 'register';
-  try { if (localStorage.getItem(ACCOUNT_FLAG) === '1') mode = 'login'; } catch { /* storage unavailable */ }
+  try {
+    // 'strawberry-has-account' is the key used before the game was renamed.
+    if (localStorage.getItem(ACCOUNT_FLAG) === '1' || localStorage.getItem('strawberry-has-account') === '1') mode = 'login';
+  } catch { /* storage unavailable */ }
 
   // ---- Mode switching (tabs) ----------------------------------------------
   function setMode(next, focus = true) {
@@ -127,7 +130,7 @@
     const bar = $('strengthBar');
     if (register && password.value) {
       const { score, label } = passwordStrength(password.value);
-      const colors = ['#f87171', '#fb923c', '#facc15', '#a3e635', '#4ade80'];
+      const colors = ['#ff4d6d', '#ff9f1c', '#ffd23f', '#a3ff3c', '#22e1ff'];
       bar.style.width = `${Math.max(12, score * 25)}%`;
       bar.style.background = colors[score];
       $('passwordHint').textContent = label;
@@ -173,17 +176,18 @@
     input.addEventListener('blur', () => { $('capsWarning').hidden = true; });
   }
 
-  // ---- Falling strawberries -----------------------------------------------
+  // ---- Rising neon embers -------------------------------------------------
   const rain = $('authRain');
-  const icons = ['🍓', '🍓', '🍓', '🍌', '🍃'];
-  for (let i = 0; i < 18; i++) {
-    const drop = document.createElement('span');
-    drop.textContent = icons[i % icons.length];
-    drop.style.left = `${Math.random() * 100}%`;
-    drop.style.fontSize = `${18 + Math.random() * 22}px`;
-    drop.style.animationDuration = `${9 + Math.random() * 10}s`;
-    drop.style.animationDelay = `${-Math.random() * 18}s`;
-    rain.appendChild(drop);
+  const emberColors = ['#22e1ff', '#ff3ea5', '#b86bff', '#a3ff3c'];
+  for (let i = 0; i < 28; i++) {
+    const ember = document.createElement('span');
+    const size = 2 + Math.random() * 4;
+    ember.style.left = `${Math.random() * 100}%`;
+    ember.style.width = ember.style.height = `${size}px`;
+    ember.style.setProperty('--ember', emberColors[i % emberColors.length]);
+    ember.style.animationDuration = `${10 + Math.random() * 14}s`;
+    ember.style.animationDelay = `${-Math.random() * 24}s`;
+    rain.appendChild(ember);
   }
 
   // ---- Top survivors preview ----------------------------------------------
@@ -203,7 +207,7 @@
         const pts = document.createElement('span');
         pts.className = 'pts';
         pts.textContent = `${entry.score} pts`;
-        li.append(medal, window.SurvivalAvatars.canvas(entry.avatar, 26), name, pts);
+        li.append(medal, window.SurvivalAvatars.canvas(entry.avatar, 30, entry.weapon), name, pts);
         return li;
       }));
       $('authTop').hidden = entries.length === 0;

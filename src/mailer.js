@@ -10,7 +10,7 @@ const host = env('SMTP_HOST');
 const user = env('SMTP_USER');
 const pass = env('SMTP_PASS').replace(/\s+/g, ''); // Gmail shows app passwords as "abcd efgh ijkl mnop"
 const port = Number(env('SMTP_PORT') || 587);
-const from = env('MAIL_FROM') || (user ? `Strawberry Outbreak <${user}>` : 'Strawberry Outbreak <no-reply@localhost>');
+const from = env('MAIL_FROM') || (user ? `Neon Outbreak <${user}>` : 'Neon Outbreak <no-reply@localhost>');
 const production = process.env.NODE_ENV === 'production';
 const quiet = process.env.NODE_ENV === 'test';
 

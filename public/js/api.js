@@ -14,7 +14,12 @@
         ? `The server does not support ${path} — restart it with npm start`
         : `Unexpected server response (${response.status})`);
     }
-    if (!response.ok) throw new Error(payload.error || 'Request failed');
+    if (!response.ok) {
+      const error = new Error(payload.error || 'Request failed');
+      error.status = response.status;
+      error.retryAfter = payload.retryAfter;
+      throw error;
+    }
     return payload;
   }
   window.GameApi = {

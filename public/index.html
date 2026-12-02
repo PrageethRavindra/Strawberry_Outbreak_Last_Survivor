@@ -3,31 +3,65 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Strawberry Outbreak — Last Survivor</title>
+  <meta name="theme-color" content="#05060f">
+  <title>Neon Outbreak — Last Survivor</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600;700;800&family=Orbitron:wght@600;700;800;900&display=swap">
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/auth.css">
   <link rel="stylesheet" href="/css/menu.css">
 </head>
 <body>
+  <!-- Icon sprite (used with <svg><use href="#i-name"/></svg>) -->
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="logoGradient" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#22e1ff"/><stop offset="1" stop-color="#ff3ea5"/>
+      </linearGradient>
+    </defs>
+    <symbol id="i-logo" viewBox="0 0 48 48">
+      <path d="M24 3 42 13.5v21L24 45 6 34.5v-21Z" fill="none" stroke="url(#logoGradient)" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M17 32V16l14 16V16" fill="none" stroke="url(#logoGradient)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="i-repeat" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 12v-2a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 12v2a4 4 0 0 1-4 4H3"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-skull" viewBox="0 0 24 24"><path d="M12 3a8 8 0 0 0-8 8c0 3 1.5 5 3 6v3h10v-3c1.5-1 3-3 3-6a8 8 0 0 0-8-8z"/><circle cx="9" cy="11" r="1.5"/><circle cx="15" cy="11" r="1.5"/><path d="M10 20v-2m4 2v-2"/></symbol>
+    <symbol id="i-puzzle" viewBox="0 0 24 24"><path d="M9 3h6v3a2 2 0 1 0 4 0h2v6h-3a2 2 0 1 0 0 4h3v5h-6v-2a2 2 0 1 0-4 0v2H3v-6h2a2 2 0 1 0 0-4H3V3h4"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 21h8m-4-4v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></symbol>
+    <symbol id="i-crosshair" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/><circle cx="12" cy="12" r="1.5"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="currentColor"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4m0 0h11l-2 4 2 4H5"/></symbol>
+  </svg>
+
+  <div class="backdrop" aria-hidden="true">
+    <div class="backdrop-glow"></div>
+    <div class="backdrop-grid"></div>
+  </div>
+
   <main>
+    <!-- ============ Log in / Sign up ============ -->
     <section id="authSection" class="auth" hidden>
       <div class="auth-rain" id="authRain" aria-hidden="true"></div>
 
-      <div class="auth-card" id="authCard">
+      <div class="auth-card glass" id="authCard">
         <aside class="auth-hero">
-          <div class="auth-logo" aria-hidden="true">🍓</div>
-          <h1>Strawberry Outbreak</h1>
+          <svg class="auth-logo" aria-hidden="true"><use href="#i-logo"/></svg>
+          <h1 class="neon-title">Neon<br>Outbreak</h1>
           <p class="auth-tagline">Last Survivor</p>
 
           <ul class="auth-features">
-            <li><span class="feature-icon" aria-hidden="true">🧟</span>
-              <div><strong>3 deadly stages</strong><small>One life against waves, runners, tanks and a boss.</small></div></li>
-            <li><span class="feature-icon" aria-hidden="true">🍌</span>
+            <li><span class="feature-icon fi-cyan"><svg class="ico"><use href="#i-skull"/></svg></span>
+              <div><strong>3 deadly stages</strong><small>One life against the neon horde: runners, tanks and a mutant boss.</small></div></li>
+            <li><span class="feature-icon fi-gold"><svg class="ico"><use href="#i-puzzle"/></svg></span>
               <div><strong>Banana rescues</strong><small>Caught? Solve the puzzle to come back, up to 3 times per run.</small></div></li>
-            <li><span class="feature-icon" aria-hidden="true">🏆</span>
+            <li><span class="feature-icon fi-pink"><svg class="ico"><use href="#i-crosshair"/></svg></span>
+              <div><strong>Armory</strong><small>Crack Banana puzzles to unlock new weapons.</small></div></li>
+            <li><span class="feature-icon fi-green"><svg class="ico"><use href="#i-trophy"/></svg></span>
               <div><strong>Leaderboard</strong><small>Fewer rescues means a higher score.</small></div></li>
           </ul>
 
@@ -39,76 +73,76 @@
 
         <div class="auth-panel">
           <div class="auth-step" id="stepCredentials">
-          <div class="auth-tabs" role="tablist" aria-label="Account">
-            <button type="button" role="tab" id="tabLogin" data-mode="login" aria-controls="authForm">Log in</button>
-            <button type="button" role="tab" id="tabRegister" data-mode="register" aria-controls="authForm">Sign up</button>
-            <span class="auth-tab-indicator" aria-hidden="true"></span>
-          </div>
-
-          <h2 id="authHeading">Welcome back, survivor</h2>
-          <p class="auth-sub" id="authSub">Log in to continue your run.</p>
-
-          <form id="authForm" novalidate>
-            <div class="field">
-              <label for="username">Player name</label>
-              <div class="input-wrap">
-                <span class="input-icon" aria-hidden="true">👤</span>
-                <input id="username" name="username" maxlength="20" autocomplete="username" spellcheck="false"
-                  autocapitalize="off" placeholder="e.g. berry_hunter" aria-describedby="usernameHint">
-                <span class="input-status" id="usernameStatus" aria-hidden="true"></span>
-              </div>
-              <small class="hint" id="usernameHint">3–20 letters, numbers or underscores.</small>
+            <div class="auth-tabs" role="tablist" aria-label="Account">
+              <button type="button" role="tab" id="tabLogin" data-mode="login" aria-controls="authForm">Log in</button>
+              <button type="button" role="tab" id="tabRegister" data-mode="register" aria-controls="authForm">Sign up</button>
+              <span class="auth-tab-indicator" aria-hidden="true"></span>
             </div>
 
-            <div class="field register-only">
-              <label for="email">Email</label>
-              <div class="input-wrap">
-                <span class="input-icon" aria-hidden="true">✉️</span>
-                <input id="email" name="email" type="email" maxlength="254" autocomplete="email" spellcheck="false"
-                  autocapitalize="off" placeholder="you@example.com" aria-describedby="emailHint">
-                <span class="input-status" id="emailStatus" aria-hidden="true"></span>
+            <h2 id="authHeading">Welcome back, survivor</h2>
+            <p class="auth-sub" id="authSub">Log in to continue your run.</p>
+
+            <form id="authForm" novalidate>
+              <div class="field">
+                <label for="username">Player name</label>
+                <div class="input-wrap">
+                  <svg class="input-icon" aria-hidden="true"><use href="#i-user"/></svg>
+                  <input id="username" name="username" maxlength="20" autocomplete="username" spellcheck="false"
+                    autocapitalize="off" placeholder="e.g. neon_hunter" aria-describedby="usernameHint">
+                  <span class="input-status" id="usernameStatus" aria-hidden="true"></span>
+                </div>
+                <small class="hint" id="usernameHint">3–20 letters, numbers or underscores.</small>
               </div>
-              <small class="hint" id="emailHint">We'll send a code here to verify it's you.</small>
-            </div>
 
-            <div class="field">
-              <label for="password">Password</label>
-              <div class="input-wrap">
-                <span class="input-icon" aria-hidden="true">🔒</span>
-                <input id="password" name="password" type="password" maxlength="72" autocomplete="current-password"
-                  placeholder="Your password" aria-describedby="passwordHint">
-                <button type="button" class="toggle-visibility" data-target="password" aria-label="Show password">Show</button>
+              <div class="field register-only">
+                <label for="email">Email</label>
+                <div class="input-wrap">
+                  <svg class="input-icon" aria-hidden="true"><use href="#i-mail"/></svg>
+                  <input id="email" name="email" type="email" maxlength="254" autocomplete="email" spellcheck="false"
+                    autocapitalize="off" placeholder="you@example.com" aria-describedby="emailHint">
+                  <span class="input-status" id="emailStatus" aria-hidden="true"></span>
+                </div>
+                <small class="hint" id="emailHint">We'll send a code here to verify it's you.</small>
               </div>
-              <div class="register-only">
-                <div class="strength" aria-hidden="true"><span id="strengthBar"></span></div>
-                <small class="hint" id="passwordHint">At least 8 characters.</small>
+
+              <div class="field">
+                <label for="password">Password</label>
+                <div class="input-wrap">
+                  <svg class="input-icon" aria-hidden="true"><use href="#i-lock"/></svg>
+                  <input id="password" name="password" type="password" maxlength="72" autocomplete="current-password"
+                    placeholder="Your password" aria-describedby="passwordHint">
+                  <button type="button" class="toggle-visibility" data-target="password" aria-label="Show password">Show</button>
+                </div>
+                <div class="register-only">
+                  <div class="strength" aria-hidden="true"><span id="strengthBar"></span></div>
+                  <small class="hint" id="passwordHint">At least 8 characters.</small>
+                </div>
               </div>
-            </div>
 
-            <div class="field register-only">
-              <label for="passwordConfirm">Confirm password</label>
-              <div class="input-wrap">
-                <span class="input-icon" aria-hidden="true">🔁</span>
-                <input id="passwordConfirm" name="passwordConfirm" type="password" maxlength="72" autocomplete="new-password"
-                  placeholder="Type it again" aria-describedby="confirmHint">
-                <span class="input-status" id="confirmStatus" aria-hidden="true"></span>
+              <div class="field register-only">
+                <label for="passwordConfirm">Confirm password</label>
+                <div class="input-wrap">
+                  <svg class="input-icon" aria-hidden="true"><use href="#i-repeat"/></svg>
+                  <input id="passwordConfirm" name="passwordConfirm" type="password" maxlength="72" autocomplete="new-password"
+                    placeholder="Type it again" aria-describedby="confirmHint">
+                  <span class="input-status" id="confirmStatus" aria-hidden="true"></span>
+                </div>
+                <small class="hint" id="confirmHint"></small>
               </div>
-              <small class="hint" id="confirmHint"></small>
-            </div>
 
-            <div class="field register-only">
-              <p class="field-title" id="signupAvatarLabel">Choose your survivor</p>
-              <div class="avatar-row" id="signupAvatars" role="group" aria-labelledby="signupAvatarLabel"></div>
-            </div>
+              <div class="field register-only">
+                <p class="field-title" id="signupAvatarLabel">Choose your survivor</p>
+                <div class="avatar-row" id="signupAvatars" role="group" aria-labelledby="signupAvatarLabel"></div>
+              </div>
 
-            <p class="caps-warning" id="capsWarning" hidden>⇪ Caps Lock is on</p>
-            <p class="form-error" id="authError" role="alert"></p>
+              <p class="caps-warning" id="capsWarning" hidden>⇪ Caps Lock is on</p>
+              <p class="form-error" id="authError" role="alert"></p>
 
-            <button type="submit" class="auth-submit" id="authSubmit">Log in</button>
-          </form>
+              <button type="submit" class="btn-primary auth-submit" id="authSubmit">Log in</button>
+            </form>
 
-          <p class="auth-switch"><span id="switchText">New here?</span>
-            <button type="button" class="link-btn" id="switchBtn">Create an account</button></p>
+            <p class="auth-switch"><span id="switchText">New here?</span>
+              <button type="button" class="link-btn" id="switchBtn">Create an account</button></p>
           </div>
 
           <!-- Older accounts without an email add one before the code step -->
@@ -117,20 +151,20 @@
             <ol class="step-track" aria-label="Login progress">
               <li class="done">Password</li><li class="active">Email</li><li>Code</li>
             </ol>
-            <div class="step-icon" aria-hidden="true">✉️</div>
+            <div class="step-icon" aria-hidden="true"><svg class="ico"><use href="#i-mail"/></svg></div>
             <h2>Add your email</h2>
             <p class="auth-sub">Your account needs an email for two-step verification. We'll send a 6-digit code to confirm it.</p>
             <form id="emailForm" novalidate>
               <div class="field">
                 <label for="addEmail">Email</label>
                 <div class="input-wrap">
-                  <span class="input-icon" aria-hidden="true">✉️</span>
+                  <svg class="input-icon" aria-hidden="true"><use href="#i-mail"/></svg>
                   <input id="addEmail" type="email" maxlength="254" autocomplete="email" spellcheck="false"
                     autocapitalize="off" placeholder="you@example.com">
                 </div>
               </div>
               <p class="form-error" id="emailError" role="alert"></p>
-              <button type="submit" class="auth-submit" id="emailSubmit">Send code</button>
+              <button type="submit" class="btn-primary auth-submit" id="emailSubmit">Send code</button>
             </form>
           </div>
 
@@ -140,7 +174,7 @@
             <ol class="step-track" aria-label="Login progress">
               <li class="done">Password</li><li class="active">Email code</li>
             </ol>
-            <div class="step-icon" aria-hidden="true">🔐</div>
+            <div class="step-icon" aria-hidden="true"><svg class="ico"><use href="#i-shield"/></svg></div>
             <h2>Check your email</h2>
             <p class="auth-sub">We sent a 6-digit code to <strong id="verifyEmail"></strong>.
               Enter it below to <span id="verifyAction">log in</span>.</p>
@@ -148,7 +182,7 @@
               <div class="code-inputs" id="codeInputs" role="group" aria-label="6-digit verification code"></div>
               <p class="hint code-timer" id="verifyTimer"></p>
               <p class="form-error" id="verifyError" role="alert"></p>
-              <button type="submit" class="auth-submit" id="verifySubmit">Verify &amp; continue</button>
+              <button type="submit" class="btn-primary auth-submit" id="verifySubmit">Verify &amp; continue</button>
             </form>
             <p class="auth-switch">Didn't get it?
               <button type="button" class="link-btn" id="resendBtn">Resend code</button></p>
@@ -159,20 +193,29 @@
       </div>
     </section>
 
+    <!-- ============ Main menu ============ -->
     <section id="menu" class="menu" hidden>
       <header class="menu-top">
         <div class="brand">
-          <span class="brand-logo" aria-hidden="true">🍓</span>
-          <div><strong>Strawberry Outbreak</strong><small>Last Survivor</small></div>
+          <svg class="brand-logo" aria-hidden="true"><use href="#i-logo"/></svg>
+          <div><strong>Neon Outbreak</strong><small>Last Survivor</small></div>
         </div>
-        <div class="user-chip">
-          <button type="button" class="avatar-chip" id="avatarChip" aria-label="Change avatar" title="Change avatar"></button>
-          <strong id="accountName"></strong>
-          <button id="logoutBtn" type="button" class="ghost-btn">Log out</button>
+        <div class="top-right">
+          <span class="unlock-chip" title="Weapons unlocked — solve Banana puzzles in the Armory for more">
+            <svg class="ico" aria-hidden="true"><use href="#i-crosshair"/></svg>
+            <strong id="unlockCount">1/5</strong><span class="sr-only"> weapons unlocked</span>
+          </span>
+          <div class="user-chip">
+            <button type="button" class="avatar-chip" id="avatarChip" aria-label="Change avatar" title="Change avatar"></button>
+            <strong id="accountName"></strong>
+            <button id="logoutBtn" type="button" class="ghost-btn" title="Log out">
+              <svg class="ico" aria-hidden="true"><use href="#i-logout"/></svg><span>Log out</span>
+            </button>
+          </div>
         </div>
       </header>
 
-      <div class="menu-hero">
+      <div class="menu-hero glass">
         <button type="button" class="hero-avatar" id="heroAvatar" aria-label="Change avatar">
           <span class="hero-avatar-art" id="heroAvatarArt"></span>
           <span class="hero-avatar-edit">✎ Change</span>
@@ -188,18 +231,29 @@
           </div>
         </div>
         <button id="startBtn" type="button" class="play-btn">
-          <span class="play-icon" aria-hidden="true">▶</span>
+          <span class="play-icon" aria-hidden="true"><svg class="ico"><use href="#i-play"/></svg></span>
           <span><strong id="startLabel">Start survival</strong><small id="startHint">3 stages · 3 rescues</small></span>
         </button>
       </div>
 
+      <!-- Armory: weapons unlocked by solving Banana puzzles -->
+      <div class="panel glass armory">
+        <div class="panel-head">
+          <h3><svg class="ico" aria-hidden="true"><use href="#i-crosshair"/></svg> Armory</h3>
+          <p class="panel-note">Each weapon unlocks after a set number of solved <strong>Banana puzzles</strong>.
+            Every correct answer counts; a wrong one adds <strong>+1 puzzle</strong> and a 20-second wait.</p>
+        </div>
+        <div class="armory-list" id="armoryList"></div>
+        <p class="stats-error" id="armoryError" role="status" hidden></p>
+      </div>
+
       <div class="menu-grid">
         <div class="menu-col">
-          <div class="panel">
+          <div class="panel glass">
             <h3>Stages</h3>
             <ol class="stage-list" id="stageList"></ol>
           </div>
-          <div class="panel">
+          <div class="panel glass">
             <h3>Your stats</h3>
             <div class="stat-grid">
               <div class="stat"><strong id="statRuns">–</strong><small>Runs played</small></div>
@@ -212,25 +266,25 @@
         </div>
 
         <div class="menu-col">
-          <div class="panel">
+          <div class="panel glass">
             <h3>Leaderboard</h3>
             <ol class="board" id="leaderboardList"></ol>
             <p class="board-empty" id="boardEmpty" hidden>No survivors have escaped yet. Be the first!</p>
           </div>
-          <div class="panel">
+          <div class="panel glass">
             <h3>How to play</h3>
             <ul class="howto">
               <li><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span> Move (or drag on touch screens)</li>
               <li><span><kbd>Mouse</kbd></span> Aim and hold to fire faster</li>
               <li><span><kbd>Space</kbd></span> Dash through danger</li>
-              <li><span><kbd>P</kbd></span> Pause &nbsp;·&nbsp; <kbd>M</kbd> Sound</li>
+              <li><span><kbd>P</kbd> <kbd>M</kbd></span> Pause · Sound</li>
               <li><span>🍌</span> Caught? Type the missing digit to revive</li>
             </ul>
           </div>
         </div>
       </div>
 
-      <dialog class="avatar-dialog" id="avatarDialog" aria-labelledby="avatarDialogTitle">
+      <dialog class="modal avatar-dialog" id="avatarDialog" aria-labelledby="avatarDialogTitle">
         <form id="avatarForm">
           <h2 id="avatarDialogTitle">Choose your survivor</h2>
           <p class="dialog-sub">Your avatar is shown in the game, on the menu and on the leaderboard.</p>
@@ -238,48 +292,102 @@
           <p class="form-error" id="avatarError" role="alert"></p>
           <div class="dialog-actions">
             <button type="button" class="ghost-btn" id="avatarCancel">Cancel</button>
-            <button type="submit" class="auth-submit" id="avatarSave">Save avatar</button>
+            <button type="submit" class="btn-primary" id="avatarSave">Save avatar</button>
+          </div>
+        </form>
+      </dialog>
+
+      <dialog class="modal weapon-dialog" id="weaponDialog" aria-labelledby="weaponDialogTitle">
+        <form id="weaponForm">
+          <div class="weapon-dialog-head">
+            <div class="weapon-dialog-art" id="weaponDialogArt"></div>
+            <div>
+              <p class="eyebrow">Unlock weapon</p>
+              <h2 id="weaponDialogTitle">Weapon</h2>
+              <p class="dialog-sub" id="weaponDialogPrice"></p>
+            </div>
+          </div>
+          <p class="puzzle-intro" id="weaponIntro">Solve Banana puzzles to unlock this weapon. Every correct answer counts.</p>
+          <div class="unlock-progress" id="weaponProgress" aria-hidden="true"></div>
+          <div class="puzzle-frame">
+            <img id="weaponPuzzleImage" alt="Banana missing digit puzzle" hidden>
+            <div class="puzzle-loading" id="weaponPuzzleLoading">Loading puzzle…</div>
+          </div>
+          <div class="puzzle-answer">
+            <input id="weaponAnswer" type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" autocomplete="off"
+              placeholder="?" aria-label="Missing digit (0-9)">
+            <button type="submit" class="btn-primary" id="weaponSubmit" disabled>Submit</button>
+          </div>
+          <p class="puzzle-message" id="weaponMessage" role="status"></p>
+          <div class="dialog-actions">
+            <button type="button" class="ghost-btn" id="weaponReload">Reload image</button>
+            <button type="button" class="ghost-btn" id="weaponCancel">Close</button>
           </div>
         </form>
       </dialog>
     </section>
 
-    <section id="gameScreen" hidden>
-      <h2 id="stageTitle">Infected Forest</h2>
-      <p>❤️ One life · <span id="revives">Rescues left: 3</span></p>
-      <canvas id="gameCanvas" width="800" height="480"></canvas>
+    <!-- ============ Game ============ -->
+    <section id="gameScreen" class="game" hidden>
+      <header class="game-bar">
+        <div class="game-stage">
+          <small>Now entering</small>
+          <h2 id="stageTitle">Neon District</h2>
+        </div>
+        <div class="game-pills">
+          <span class="pill pill-heart" id="revives">Rescues left: 3</span>
+          <span class="pill" id="gameWeapon"></span>
+        </div>
+        <button id="backBtn" type="button" class="ghost-btn danger">
+          <svg class="ico" aria-hidden="true"><use href="#i-flag"/></svg><span>End run</span>
+        </button>
+      </header>
+
+      <div class="canvas-frame">
+        <canvas id="gameCanvas" width="800" height="480"></canvas>
+      </div>
+
       <div class="controls">
-        <button id="dashBtn" type="button">💨 Dash</button>
-        <button id="pauseBtn" type="button">⏸ Pause (P)</button>
-        <button id="soundBtn" type="button">🔊 Sound on (M)</button>
+        <button id="dashBtn" type="button" class="ctrl-btn ctrl-dash">💨 Dash</button>
+        <button id="pauseBtn" type="button" class="ctrl-btn">⏸ Pause (P)</button>
+        <button id="soundBtn" type="button" class="ctrl-btn">🔊 Sound on (M)</button>
       </div>
       <p class="help">
-        <kbd>WASD</kbd>/<kbd>Arrows</kbd> or drag on touch screens to move ·
-        Auto-fire targets the nearest enemy — <strong>aim and hold the mouse</strong> to fire faster ·
-        <kbd>Space</kbd>/<kbd>Shift</kbd> to dash ·
-        Collect drops: ⚡ rapid fire, » speed, ✚ shield
+        <kbd>WASD</kbd>/<kbd>Arrows</kbd> or drag to move · Auto-fire targets the nearest zombie —
+        <strong>aim and hold the mouse</strong> to fire faster · <kbd>Space</kbd>/<kbd>Shift</kbd> to dash ·
+        Drops: ⚡ rapid fire, » speed, ✚ shield
       </p>
-      <button id="backBtn" type="button">End this run</button>
 
-      <div id="rescuePanel" class="rescuePanel" hidden>
-        <h2>🍌 Banana Rescue Challenge</h2>
-        <p>Solve this real API puzzle to get your life back.</p>
-        <img id="bananaImage" alt="Banana missing digit puzzle" hidden>
-        <form id="rescueForm">
-          <input id="bananaAnswer" type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" required autocomplete="off" placeholder="?" aria-label="Missing digit (0-9)">
-          <button id="bananaSubmit" type="submit">Revive</button>
-        </form>
-        <button id="bananaReload" type="button">Retry loading the image</button>
-        <p id="rescueMessage" role="status"></p>
+      <div id="rescuePanel" class="rescue-panel" hidden>
+        <div class="rescue-card glass">
+          <p class="eyebrow">You were caught</p>
+          <h2>🍌 Banana Rescue</h2>
+          <p class="dialog-sub">Solve this real API puzzle to get your life back.</p>
+          <div class="puzzle-frame">
+            <img id="bananaImage" alt="Banana missing digit puzzle" hidden>
+          </div>
+          <form id="rescueForm" class="puzzle-answer">
+            <input id="bananaAnswer" type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" required autocomplete="off" placeholder="?" aria-label="Missing digit (0-9)">
+            <button id="bananaSubmit" type="submit" class="btn-primary">Revive</button>
+          </form>
+          <p id="rescueMessage" class="puzzle-message" role="status"></p>
+          <button id="bananaReload" type="button" class="ghost-btn">Retry loading the image</button>
+        </div>
       </div>
     </section>
 
-    <section id="resultScreen" hidden>
-      <h1 id="resultText">Game Over</h1>
-      <button id="againBtn" type="button">Main menu</button>
+    <!-- ============ Result ============ -->
+    <section id="resultScreen" class="result" hidden>
+      <div class="result-card glass">
+        <div class="result-icon" id="resultIcon" aria-hidden="true">☠</div>
+        <h1 id="resultText">Game Over</h1>
+        <p class="result-sub" id="resultSub"></p>
+        <button id="againBtn" type="button" class="btn-primary">Back to base</button>
+      </div>
     </section>
     <p id="globalMessage" role="status"></p>
   </main>
+  <script src="/js/weapons.js" defer></script>
   <script src="/js/avatars.js" defer></script>
   <script src="/js/player.js" defer></script>
   <script src="/js/enemies.js" defer></script>
@@ -291,6 +399,7 @@
   <script src="/js/api.js" defer></script>
   <script src="/js/rescue.js" defer></script>
   <script src="/js/auth-ui.js" defer></script>
+  <script src="/js/armory.js" defer></script>
   <script src="/js/app.js" defer></script>
 </body>
 </html>

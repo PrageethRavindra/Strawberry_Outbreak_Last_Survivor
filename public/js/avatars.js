@@ -205,8 +205,8 @@
     ctx.restore();
   }
 
-  // A crisp <canvas> showing one avatar at the given CSS size.
-  function canvas(id, size) {
+  // A crisp <canvas> showing one avatar at the given CSS size, optionally holding a weapon.
+  function canvas(id, size, weapon) {
     const ratio = window.devicePixelRatio || 1;
     const el = document.createElement('canvas');
     el.width = el.height = Math.round(size * ratio);
@@ -216,7 +216,13 @@
     el.setAttribute('aria-label', `${info(id).name} avatar`);
     const ctx = el.getContext('2d');
     ctx.scale(ratio, ratio);
-    draw(ctx, id, size / 2, size * 0.56, size * 0.32);
+    if (weapon && window.SurvivalWeapons) {
+      const r = size * 0.29, x = size * 0.42, y = size * 0.52;
+      draw(ctx, id, x, y, r);
+      window.SurvivalWeapons.draw(ctx, weapon, x + r * 0.6, y + r * 0.75, r * 0.85, -0.22);
+    } else {
+      draw(ctx, id, size / 2, size * 0.56, size * 0.32);
+    }
     return el;
   }
 

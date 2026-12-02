@@ -34,19 +34,30 @@
     try {
       const { run } = await window.GameApi.post('/api/run/complete-stage', { stage });
       sync(run);
-      if (run.status === 'won') return end('Victory! You escaped the island.');
+      if (run.status === 'won') return end('Victory! You escaped the city.', true);
       launchStage(run.stage);
+      notify('Stage cleared!');
     } catch (error) { notify(error.message); }
+  }
+  // player.weapon comes from the server at login and is kept in sync by the Armory.
+  function equippedWeapon() {
+    return window.SurvivalWeapons.get(player && player.weapon).id;
   }
   function launchStage(stage) {
     byId('stageTitle').textContent = window.SurvivalStages.get(stage).name;
+    const weapon = window.SurvivalWeapons.get(equippedWeapon());
+    byId('gameWeapon').textContent = `🔫 ${weapon.name}`;
+    byId('gameWeapon').style.setProperty('--wc', weapon.color);
     show('gameScreen');
-    window.SurvivalGame.start(stage, { onDeath, onComplete, avatar: player && player.avatar });
+    window.SurvivalGame.start(stage, { onDeath, onComplete, avatar: player && player.avatar, weapon: weapon.id });
   }
-  function end(text) {
+  function end(text, won = false) {
     window.SurvivalGame.stop();
     window.GameRescue.close();
     byId('resultText').textContent = text;
+    byId('resultIcon').textContent = won ? '🏆' : '☠';
+    byId('resultScreen').classList.toggle('won', won);
+    byId('resultSub').textContent = 'Solve Banana puzzles in the Armory to unlock new weapons.';
     show('resultScreen');
   }
 
@@ -107,7 +118,7 @@
     if (text !== undefined) node.textContent = text;
     return node;
   };
-  const stageColors = ['#16a34a', '#2563eb', '#9333ea'];
+  const stageColors = window.SurvivalStages.all.map(stage => stage.grid);
 
   function stageObjective(stage) {
     if (stage.goalKills) return `Defeat ${stage.goalKills} enemies · ${stage.seconds}s`;
@@ -125,7 +136,7 @@
       : active ? `${window.SurvivalStages.get(run.stage).name}` : '3 stages · 3 rescues';
     byId('menuStatus').textContent = rescuing
       ? 'You were caught! Solve the Banana puzzle to get back into the fight.'
-      : active ? 'Your run is still alive. Jump back in before the outbreak spreads.'
+      : active ? 'Your run is still alive. Jump back in before the horde spreads.'
         : 'Survive 3 stages with one life. Get caught and solve a Banana puzzle to revive, up to 3 times per run.';
 
     byId('runPills').hidden = !active;
@@ -140,7 +151,7 @@
         : stage.id < currentStage ? 'done' : stage.id === currentStage ? 'current' : 'locked';
       const li = el('li', `stage ${state}`);
       const num = el('span', 'stage-num', state === 'done' ? '✓' : String(stage.id));
-      num.style.background = stageColors[i];
+      num.style.setProperty('--sc', stageColors[i]);
       const info = el('div');
       info.append(el('strong', '', stage.name), el('small', '', stageObjective(stage)));
       const label = { done: 'Cleared', current: active ? 'You are here' : 'Start here', locked: 'Locked' }[state];
@@ -163,7 +174,7 @@
       const li = el('li', player && entry.username === player.username ? 'me' : '');
       const name = el('span', 'name', entry.username);
       name.append(el('small', '', `${entry.revivesUsed} rescue${entry.revivesUsed === 1 ? '' : 's'}`));
-      li.append(el('span', 'rank', medals[i] || String(i + 1)), window.SurvivalAvatars.canvas(entry.avatar, 30),
+      li.append(el('span', 'rank', medals[i] || String(i + 1)), window.SurvivalAvatars.canvas(entry.avatar, 34, entry.weapon),
         name, el('span', 'pts', String(entry.score)));
       return li;
     }));
@@ -177,10 +188,18 @@
 
   function renderMyAvatar() {
     const id = player.avatar || Avatars.DEFAULT;
+    const weapon = equippedWeapon();
     byId('avatarChip').replaceChildren(Avatars.canvas(id, 34));
-    byId('heroAvatarArt').replaceChildren(Avatars.canvas(id, 92));
-    byId('heroAvatar').title = `${Avatars.info(id).name} — click to change`;
+    byId('heroAvatarArt').replaceChildren(Avatars.canvas(id, 110, weapon));
+    byId('heroAvatar').title = `${Avatars.info(id).name} with ${window.SurvivalWeapons.get(weapon).name} — click to change avatar`;
   }
+
+  // The equipped weapon changed in the Armory: update the survivor shown in the hero.
+  window.GameArmory.onChange(armory => {
+    if (!player) return;
+    player = { ...player, weapon: armory.equipped };
+    renderMyAvatar();
+  });
 
   function openAvatarDialog() {
     byId('avatarError').textContent = '';
@@ -216,6 +235,7 @@
     renderMyAvatar();
     byId('menuGreeting').textContent = `Ready, ${player.username}?`;
     renderRun(currentRun);
+    window.GameArmory.load();
     const [status, stats, board] = await Promise.allSettled([
       window.GameApi.get('/api/run/status'),
       window.GameApi.get('/api/me/stats'),

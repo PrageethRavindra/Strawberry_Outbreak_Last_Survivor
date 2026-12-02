@@ -15,6 +15,8 @@
   const FX = window.SurvivalEffects;
   const MOVE_KEYS = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'];
   const INTRO_SECONDS = 3;
+  const FONT = '"Exo 2", "Segoe UI", Arial, sans-serif';
+  const DISPLAY = 'Orbitron, "Exo 2", Arial, sans-serif';
 
   // ---- Keyboard ---------------------------------------------------------
   const isTyping = e => /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName);
@@ -110,7 +112,8 @@
     const level = window.SurvivalStages.get(stageId);
     if (!level) throw new Error('Unknown stage');
     callbacks = handlers;
-    state = { level, player: P.create(400, 240, handlers.avatar), enemies: [], bullets: [], powerups: [], elapsed: 0,
+    state = { level, player: P.create(400, 240, handlers.avatar, handlers.weapon), enemies: [], bullets: [], powerups: [], elapsed: 0,
+      decor: makeDecor(level),
       spawnClock: 0, shootClock: 0, kills: 0, combo: 0, comboTimer: 0, intro: INTRO_SECONDS, goFlash: 0,
       paused: false, userPaused: false, finished: false };
     if (level.bossHp) state.enemies.push(E.spawn(canvas.width, canvas.height, level, true, state.player));
@@ -157,7 +160,7 @@
     if (!state || state.paused || state.intro > 0) return;
     if (P.dash(state.player)) {
       FX.sound('dash');
-      FX.burst(state.player.x, state.player.y, '#fda4af', 10, 120);
+      FX.burst(state.player.x, state.player.y, '#22e1ff', 10, 120);
     }
   }
 
@@ -171,7 +174,7 @@
     state.enemies = state.enemies.filter(enemy => enemy.boss);
     state.combo = 0;
     releaseInput();
-    FX.float(state.player.x, state.player.y - 30, 'REVIVED!', '#86efac');
+    FX.float(state.player.x, state.player.y - 30, 'REVIVED!', '#a3ff3c');
     FX.sound('power');
     resume();
   }
@@ -188,7 +191,7 @@
   function die(reason) {
     if (!state || state.paused || state.finished) return;
     FX.shake(14);
-    FX.burst(state.player.x, state.player.y, '#f43f5e', 26, 240);
+    FX.burst(state.player.x, state.player.y, '#ff3ea5', 26, 240);
     FX.sound('hurt');
     draw();
     pause();
@@ -199,7 +202,7 @@
     if (!state || state.finished) return;
     state.finished = true;
     pause();
-    if (callbacks.onComplete) callbacks.onComplete(state.level.id);
+    if (callbacks.onComplete) callbacks.onComplete(state.level.id, state.kills);
   }
 
   // ---- Gameplay ---------------------------------------------------------
@@ -210,12 +213,12 @@
     s.comboTimer = 2;
     FX.sound('kill');
     if (enemy.boss) {
-      FX.burst(enemy.x, enemy.y, '#c084fc', 50, 300);
+      FX.burst(enemy.x, enemy.y, enemy.color, 50, 300);
       FX.shake(16);
       FX.float(enemy.x, enemy.y - 40, 'BOSS DOWN!', '#f0abfc');
     } else {
-      FX.burst(enemy.x, enemy.y, '#fb923c', 14, 170);
-      if (s.combo >= 3) FX.float(enemy.x, enemy.y - 20, `${s.combo}x COMBO!`, '#fde047');
+      FX.burst(enemy.x, enemy.y, enemy.color, 14, 170);
+      if (s.combo >= 3) FX.float(enemy.x, enemy.y - 20, `${s.combo}x COMBO!`, '#ffd23f');
     }
     const drop = U.maybeDrop(enemy.x, enemy.y, enemy.boss ? 1 : 0.12);
     if (drop) s.powerups.push(drop);
@@ -229,6 +232,29 @@
     FX.float(player.x, player.y - 30, info.name, info.color);
     FX.burst(powerup.x, powerup.y, info.color, 12, 140);
     FX.sound('power');
+  }
+
+  function damage(enemy, amount, color) {
+    if (enemy.hp <= 0) return;
+    enemy.hp -= amount;
+    enemy.flash = 0.08;
+    if (enemy.hp <= 0) onKill(enemy);
+    else {
+      FX.sound('hit');
+      FX.burst(enemy.x, enemy.y, color, 5, 100);
+    }
+  }
+
+  // Plasma shots burst on impact and hurt every enemy in the blast.
+  function explode(bullet) {
+    bullet.spent = true;
+    FX.ring(bullet.x, bullet.y, bullet.splash, bullet.color);
+    FX.burst(bullet.x, bullet.y, bullet.color, 18, 200);
+    FX.shake(5);
+    FX.sound('boom');
+    for (const enemy of state.enemies) {
+      if (Math.hypot(enemy.x - bullet.x, enemy.y - bullet.y) <= bullet.splash + enemy.radius) damage(enemy, bullet.damage, bullet.color);
+    }
   }
 
   function update(dt) {
@@ -269,42 +295,38 @@
         enemy.y = Math.max(10, Math.min(canvas.height - 10, leader.y + (Math.random() - 0.5) * 120));
         s.enemies.push(enemy);
       }
-      FX.float(canvas.width / 2, 110, '⚠ WAVE INCOMING!', '#f87171');
+      FX.float(canvas.width / 2, 110, '⚠ HORDE INCOMING!', '#ff4d6d');
       FX.sound('tick');
     }
     E.update(s.enemies, s.player, dt);
 
-    // Holding the mouse aims manually and fires faster than auto-fire.
-    const rapid = s.player.buffs.rapid > 0;
+    // The equipped weapon sets the fire rate. Holding the mouse aims manually and fires faster.
+    const weapon = window.SurvivalWeapons.get(s.player.weapon);
     const manual = pointer.down;
-    const interval = manual ? (rapid ? 0.1 : 0.18) : (rapid ? 0.15 : 0.33);
+    if (manual) s.player.aim = Math.atan2(pointer.y - s.player.y, pointer.x - s.player.x);
+    const interval = (manual ? weapon.manual : weapon.auto) * (s.player.buffs.rapid > 0 ? 0.55 : 1);
     if (s.shootClock >= interval) {
-      const bullet = manual ? B.fireAt(s.player, pointer.x, pointer.y) : B.fire(s.player, s.enemies);
-      if (bullet) {
+      const shots = manual ? B.fireAt(s.player, pointer.x, pointer.y, weapon.id) : B.fire(s.player, s.enemies, weapon.id);
+      if (shots.length) {
         s.shootClock = 0;
-        s.bullets.push(bullet);
-        FX.sound('shoot');
+        s.player.aim = Math.atan2(shots[0].vy, shots[0].vx);
+        s.bullets.push(...shots);
+        FX.sound(weapon.id === 'rail' || weapon.id === 'plasma' ? 'heavy' : 'shoot');
       }
     }
     s.bullets = B.update(s.bullets, dt, canvas.width, canvas.height);
 
     for (const bullet of s.bullets) {
-      if (bullet.hit) continue;
+      if (bullet.spent) continue;
       for (const enemy of s.enemies) {
-        if (enemy.hp > 0 && P.touching(bullet, enemy)) {
-          enemy.hp -= 1;
-          enemy.flash = 0.08;
-          bullet.hit = true;
-          if (enemy.hp <= 0) onKill(enemy);
-          else {
-            FX.sound('hit');
-            FX.burst(bullet.x, bullet.y, '#fde047', 5, 100);
-          }
-          break;
-        }
+        if (enemy.hp <= 0 || !P.touching(bullet, enemy) || (bullet.hits && bullet.hits.has(enemy))) continue;
+        if (bullet.splash) { explode(bullet); break; }
+        damage(enemy, bullet.damage, bullet.color);
+        if (bullet.hits) bullet.hits.add(enemy); // piercing: keep flying through the line
+        else { bullet.spent = true; break; }
       }
     }
-    s.bullets = s.bullets.filter(b => !b.hit);
+    s.bullets = s.bullets.filter(b => !b.spent);
     s.enemies = s.enemies.filter(e => e.hp > 0);
 
     s.powerups = U.update(s.powerups, dt).filter(p => {
@@ -328,76 +350,115 @@
 
   // ---- Rendering --------------------------------------------------------
   function drawBar(x, y, w, h, fraction, color) {
-    ctx.fillStyle = '#00000080';
+    ctx.fillStyle = '#ffffff14';
     ctx.fillRect(x, y, w, h);
+    ctx.save();
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 8;
     ctx.fillStyle = color;
     ctx.fillRect(x, y, w * Math.max(0, Math.min(1, fraction)), h);
+    ctx.restore();
+  }
+
+  function glowText(text, x, y, color, font, blur = 10) {
+    ctx.save();
+    ctx.font = font;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = blur;
+    ctx.fillStyle = color;
+    ctx.fillText(text, x, y);
+    ctx.restore();
   }
 
   function bigText(text, color = '#ffffff') {
     ctx.textAlign = 'center';
-    ctx.font = 'bold 72px Arial';
-    ctx.fillStyle = '#000000aa';
-    ctx.fillText(text, canvas.width / 2 + 3, canvas.height / 2 + 23);
-    ctx.fillStyle = color;
-    ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 20);
+    glowText(text, canvas.width / 2, canvas.height / 2 + 24, color, `900 76px ${DISPLAY}`, 28);
+  }
+
+  // Random neon floor lights for this stage's arena.
+  function makeDecor(level) {
+    return Array.from({ length: 7 }, (_, i) => ({
+      x: 60 + Math.random() * (canvas.width - 120),
+      y: 70 + Math.random() * (canvas.height - 140),
+      r: 50 + Math.random() * 90,
+      color: level.glow[i % level.glow.length]
+    }));
+  }
+
+  function drawArena(s) {
+    const W = canvas.width, H = canvas.height, level = s.level;
+    ctx.fillStyle = level.background;
+    ctx.fillRect(-20, -20, W + 40, H + 40);
+    for (const d of s.decor) {
+      const g = ctx.createRadialGradient(d.x, d.y, 0, d.x, d.y, d.r);
+      g.addColorStop(0, d.color + '2a');
+      g.addColorStop(1, d.color + '00');
+      ctx.fillStyle = g;
+      ctx.fillRect(d.x - d.r, d.y - d.r, d.r * 2, d.r * 2);
+    }
+    ctx.strokeStyle = level.grid + '1c';
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (let y = 0; y <= H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    // Vignette
+    const v = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.7);
+    v.addColorStop(0, '#00000000');
+    v.addColorStop(1, '#000000aa');
+    ctx.fillStyle = v;
+    ctx.fillRect(-20, -20, W + 40, H + 40);
   }
 
   function drawHud(s) {
     const W = canvas.width, H = canvas.height, level = s.level;
     const remaining = Math.max(0, Math.ceil(level.seconds - s.elapsed));
+    const danger = remaining <= 10;
 
+    // Top strip: stage + objective
+    ctx.fillStyle = '#05061099';
+    ctx.fillRect(0, 0, W, 56);
     ctx.textAlign = 'left';
-    ctx.font = '18px Arial';
-    ctx.fillStyle = 'white';
-    ctx.fillText(`Stage ${level.id}: ${level.name}  |  Kills ${s.kills}`, 14, 26);
-
-    ctx.textAlign = 'right';
-    ctx.font = 'bold 22px Arial';
-    ctx.fillStyle = remaining <= 10 ? '#f87171' : '#ffffff';
-    ctx.fillText(`⏱ ${remaining}s`, W - 14, 28);
-    drawBar(W - 164, 36, 150, 5, 1 - s.elapsed / level.seconds, remaining <= 10 ? '#f87171' : '#4ade80');
-
-    // Objective with live progress
-    ctx.textAlign = 'left';
-    ctx.font = '14px Arial';
+    glowText(`STAGE ${level.id} · ${level.name.toUpperCase()}`, 14, 24, level.grid, `700 15px ${DISPLAY}`, 8);
+    ctx.font = `600 14px ${FONT}`;
     if (level.goalKills) {
       const done = s.kills >= level.goalKills;
-      ctx.fillStyle = done ? '#86efac' : '#ffffff';
-      ctx.fillText(`Objective: defeat ${level.goalKills} enemies (${Math.min(s.kills, level.goalKills)}/${level.goalKills})${done ? ' ✔' : ''}`, 14, 48);
+      ctx.fillStyle = done ? '#a3ff3c' : '#d7dcff';
+      ctx.fillText(`Defeat ${level.goalKills} zombies (${Math.min(s.kills, level.goalKills)}/${level.goalKills})${done ? ' ✔' : ''}  ·  Kills ${s.kills}`, 14, 45);
     } else if (level.bossHp) {
       const boss = s.enemies.find(e => e.boss);
-      ctx.fillStyle = boss ? '#ffffff' : '#86efac';
-      ctx.fillText(boss ? 'Objective: defeat the purple boss and survive' : 'Boss defeated ✔ — survive until extraction!', 14, 48);
+      ctx.fillStyle = boss ? '#d7dcff' : '#a3ff3c';
+      ctx.fillText(boss ? `Destroy the mutant boss and survive  ·  Kills ${s.kills}` : 'Boss destroyed ✔ — survive until extraction!', 14, 45);
       if (boss) {
         ctx.textAlign = 'center';
-        ctx.fillStyle = '#f0abfc';
-        ctx.fillText('BOSS', W / 2, 62);
-        drawBar(W / 2 - 150, 68, 300, 10, boss.hp / boss.maxHp, '#c084fc');
+        glowText('MUTANT BOSS', W / 2, 76, '#f0abfc', `700 12px ${DISPLAY}`);
+        drawBar(W / 2 - 150, 82, 300, 8, boss.hp / boss.maxHp, '#e879f9');
       }
     } else {
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText('Objective: survive until the timer ends', 14, 48);
+      ctx.fillStyle = '#d7dcff';
+      ctx.fillText(`Survive the horde until the timer ends  ·  Kills ${s.kills}`, 14, 45);
     }
+
+    // Top-right: timer
+    ctx.textAlign = 'right';
+    glowText(`${remaining}s`, W - 14, 30, danger ? '#ff4d6d' : '#ffffff', `800 24px ${DISPLAY}`, danger ? 14 : 6);
+    drawBar(W - 164, 40, 150, 4, 1 - s.elapsed / level.seconds, danger ? '#ff4d6d' : level.grid);
 
     // Combo
     if (s.combo >= 2) {
       ctx.textAlign = 'right';
-      ctx.font = 'bold 20px Arial';
-      ctx.fillStyle = '#fde047';
-      ctx.fillText(`${s.combo}x combo`, W - 14, 66);
-      drawBar(W - 114, 72, 100, 4, s.comboTimer / 2, '#fde047');
+      glowText(`${s.combo}x COMBO`, W - 14, 80, '#ffd23f', `800 18px ${DISPLAY}`);
+      drawBar(W - 114, 86, 100, 3, s.comboTimer / 2, '#ffd23f');
     }
 
-    // Dash cooldown and active power-ups (bottom-left)
+    // Bottom-left: dash + active power-ups; bottom-right: weapon
     const p = s.player;
     ctx.textAlign = 'left';
-    ctx.font = 'bold 13px Arial';
-    ctx.fillStyle = p.dashCooldown > 0 ? '#94a3b8' : '#fda4af';
-    ctx.fillText(p.dashCooldown > 0 ? 'DASH' : 'DASH READY (Space)', 14, H - 30);
-    drawBar(14, H - 24, 120, 8, 1 - p.dashCooldown / P.DASH_COOLDOWN, '#fda4af');
+    ctx.font = `700 12px ${DISPLAY}`;
+    ctx.fillStyle = p.dashCooldown > 0 ? '#7c84ad' : '#22e1ff';
+    ctx.fillText(p.dashCooldown > 0 ? 'DASH' : 'DASH READY', 14, H - 28);
+    drawBar(14, H - 22, 120, 6, 1 - p.dashCooldown / P.DASH_COOLDOWN, '#22e1ff');
 
     let bx = 150;
+    ctx.font = `700 13px ${FONT}`;
     const active = [['rapid', p.buffs.rapid], ['speed', p.buffs.speed], ['shield', p.shield > 0.5 ? p.shield : 0]];
     for (const [type, time] of active) {
       if (time <= 0) continue;
@@ -406,6 +467,10 @@
       ctx.fillText(`${info.icon} ${info.name.replace('!', '')} ${time.toFixed(1)}s`, bx, H - 18);
       bx += 150;
     }
+
+    const weapon = window.SurvivalWeapons.get(p.weapon);
+    ctx.textAlign = 'right';
+    glowText(weapon.name.toUpperCase(), W - 14, H - 16, weapon.color, `700 13px ${DISPLAY}`, 8);
   }
 
   function drawStick() {
@@ -424,7 +489,7 @@
   }
 
   function drawAimLine(s) {
-    ctx.strokeStyle = '#fde04766';
+    ctx.strokeStyle = window.SurvivalWeapons.get(s.player.weapon).color + '66';
     ctx.setLineDash([6, 6]);
     ctx.beginPath();
     ctx.moveTo(s.player.x, s.player.y);
@@ -439,11 +504,7 @@
 
     ctx.save();
     FX.applyShake(ctx);
-    ctx.fillStyle = s.level.background;
-    ctx.fillRect(-20, -20, W + 40, H + 40);
-    ctx.strokeStyle = '#ffffff12';
-    for (let x = 0; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-    for (let y = 0; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    drawArena(s);
     U.draw(ctx, s.powerups, s.elapsed);
     if (pointer.down && !s.paused) drawAimLine(s);
     E.draw(ctx, s.enemies, s.player);
@@ -456,17 +517,17 @@
     if (stick.id !== null) drawStick();
 
     if (s.intro > 0) bigText(String(Math.ceil(s.intro)));
-    else if (s.goFlash > 0) bigText('GO!', '#86efac');
+    else if (s.goFlash > 0) bigText('GO!', '#a3ff3c');
 
     if (s.userPaused) {
-      ctx.fillStyle = '#0f172acc';
+      ctx.fillStyle = '#05061acc';
       ctx.fillRect(0, 0, W, H);
-      bigText('PAUSED', '#fde68a');
-      ctx.font = '18px Arial';
+      bigText('PAUSED', '#22e1ff');
+      ctx.font = `600 18px ${FONT}`;
       ctx.fillStyle = '#ffffff';
       ctx.fillText('Press P / Esc or click the game to resume', W / 2, H / 2 + 60);
-      ctx.font = '14px Arial';
-      ctx.fillStyle = '#cbd5e1';
+      ctx.font = `14px ${FONT}`;
+      ctx.fillStyle = '#9aa3cf';
       ctx.fillText('Move: WASD / arrows / drag  ·  Aim + hold mouse: manual fire  ·  Dash: Space / Shift  ·  Sound: M', W / 2, H / 2 + 92);
     }
   }

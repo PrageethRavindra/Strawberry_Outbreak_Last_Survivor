@@ -3,11 +3,13 @@
   const DASH_COOLDOWN = 1.2;
   const DASH_SPEED = 720;
 
-  function create(x, y, avatar = 'soldier') {
+  function create(x, y, avatar = 'soldier', weapon = 'blaster') {
     return {
       x,
       y,
       avatar,
+      weapon,
+      aim: -Math.PI / 6, // direction the weapon points (updated whenever the player shoots)
       radius: 16,
       speed: 225,
       shield: 0,
@@ -61,7 +63,7 @@
     const { x, y, radius } = player;
 
     if (player.buffs.speed > 0) {
-      ctx.strokeStyle = '#38bdf8';
+      ctx.strokeStyle = '#22e1ff';
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.arc(x, y, radius + 4, 0, Math.PI * 2);
@@ -75,13 +77,19 @@
     ctx.beginPath();
     ctx.ellipse(x, y + radius * 0.95, radius * 0.85, radius * 0.28, 0, 0, Math.PI * 2);
     ctx.fill();
+    // Weapon behind the head when aiming upwards, in front otherwise.
+    const hand = () => window.SurvivalWeapons.draw(ctx, player.weapon,
+      x + Math.cos(player.aim) * radius * 0.95, y + radius * 0.3 + Math.sin(player.aim) * radius * 0.6, radius * 1.15, player.aim);
+    const behind = Math.sin(player.aim) < -0.75;
+    if (behind) hand();
     window.SurvivalAvatars.draw(ctx, player.avatar, x, y, radius);
+    if (!behind) hand();
 
     ctx.globalAlpha = 1;
 
     // Shield bubble (blinks when about to expire)
     if (player.shield > 0 && (player.shield > 0.6 || Math.floor(player.shield * 10) % 2 === 0)) {
-      ctx.strokeStyle = '#c4b5fd';
+      ctx.strokeStyle = '#b86bff';
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.arc(x, y, radius + 9, 0, Math.PI * 2);

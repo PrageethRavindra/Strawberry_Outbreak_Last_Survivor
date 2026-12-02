@@ -11,7 +11,7 @@ const mailer = require('../src/mailer');
   const to = process.argv[2] || process.env.SMTP_USER;
   await mailer.send({
     to,
-    subject: 'Strawberry Outbreak — test email',
+    subject: 'Neon Outbreak — test email',
     text: 'Your email settings work. Players will now receive their verification codes by email.'
   });
   console.log(`\n✔ Connected to the mail server and sent a test email to ${to}. Check the inbox (and Spam).`);

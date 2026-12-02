@@ -14,7 +14,7 @@ const length = promisify(store.length.bind(store));
 const later = ms => new Date(Date.now() + ms).toISOString();
 
 test('stores, reads and destroys sessions in SQLite', async () => {
-  const sess = { cookie: { expires: later(60_000), httpOnly: true, secure: true }, user: { id: 'u1', username: 'Berry' } };
+  const sess = { cookie: { expires: later(60_000), httpOnly: true, secure: true }, user: { id: 'u1', username: 'Neon' } };
   await set('abc', sess);
   assert.deepEqual(await get('abc'), sess);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM sessions WHERE sid = ?').get('abc').n, 1);

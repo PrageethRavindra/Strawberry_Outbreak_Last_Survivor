@@ -5,13 +5,13 @@ const avatars = require('./avatars');
 const { normalizeEmail } = require('./verification');
 
 const findByName = db.prepare('SELECT id, username, password_hash, avatar, email, email_verified FROM users WHERE username = ?');
-const findById = db.prepare('SELECT id, username, avatar, email, email_verified FROM users WHERE id = ?');
+const findById = db.prepare('SELECT id, username, avatar, weapon FROM users WHERE id = ?');
 const findByEmail = db.prepare('SELECT id FROM users WHERE email = ? COLLATE NOCASE');
 const insertUser = db.prepare('INSERT INTO users (id, username, password_hash, avatar, email, email_verified) VALUES (?, ?, ?, ?, ?, 0)');
 const setVerifiedEmail = db.prepare('UPDATE users SET email = ?, email_verified = 1 WHERE id = ?');
 const updateAvatar = db.prepare('UPDATE users SET avatar = ? WHERE id = ?');
 
-const publicUser = row => ({ id: row.id, username: row.username, avatar: row.avatar });
+const publicUser = row => ({ id: row.id, username: row.username, avatar: row.avatar, weapon: row.weapon });
 
 function emailTaken(email, exceptUserId) {
   const row = findByEmail.get(email);

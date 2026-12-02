@@ -3,7 +3,7 @@ const { db } = require('./db');
 const insertScore = db.prepare(`INSERT OR IGNORE INTO scores (run_id, user_id, username, score, revives_used, created_at)
   VALUES (?, ?, ?, ?, ?, ?)`);
 const topScores = db.prepare(`SELECT s.username, s.score, s.revives_used AS revivesUsed, s.created_at AS createdAt,
-    COALESCE(u.avatar, 'soldier') AS avatar
+    COALESCE(u.avatar, 'soldier') AS avatar, COALESCE(u.weapon, 'blaster') AS weapon
   FROM scores s LEFT JOIN users u ON u.id = s.user_id
   ORDER BY s.score DESC, s.created_at ASC LIMIT 10`);
 

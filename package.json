@@ -1,7 +1,7 @@
 {
-  "name": "strawberry-outbreak",
+  "name": "neon-outbreak",
   "version": "1.0.0",
-  "description": "A survival game with Banana API life recovery",
+  "description": "A neon zombie survival shooter with Banana API rescues and an Armory",
   "private": true,
   "main": "server.js",
   "scripts": {
