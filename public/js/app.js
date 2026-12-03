@@ -4,9 +4,11 @@
   const notify = message => { byId('globalMessage').textContent = message; };
   let player = null;
   let currentRun = null;
+  let heroPlayVisible = true; // is the big play button on the menu in view?
 
   function show(screen) {
     for (const id of ids) byId(id).hidden = id !== screen;
+    updatePlayFloat();
     notify('');
     if (screen === 'authSection') window.AuthUI.onShow();
     if (screen === 'menu') loadMenu();
@@ -84,6 +86,22 @@
     }
   });
 
+  // ---- Floating play button -------------------------------------------------
+  // Shown on the menu whenever the hero's play button is scrolled out of view.
+  function updatePlayFloat() {
+    const float = byId('playFloat');
+    const show = !byId('menu').hidden && !heroPlayVisible;
+    float.classList.toggle('show', show);
+    float.inert = !show; // not focusable / clickable while hidden
+  }
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      heroPlayVisible = entry.isIntersecting;
+      updatePlayFloat();
+    }, { threshold: 0.4 }).observe(byId('startBtn'));
+  }
+  byId('playFloat').addEventListener('click', () => byId('startBtn').click());
+
   byId('startBtn').addEventListener('click', async () => {
     try {
       const { run } = await window.GameApi.post('/api/run/start');
@@ -134,6 +152,9 @@
     byId('startLabel').textContent = active ? `Resume — Stage ${run.stage}` : 'Start survival';
     byId('startHint').textContent = rescuing ? '🍌 A rescue puzzle is waiting'
       : active ? `${window.SurvivalStages.get(run.stage).name}` : '3 stages · 3 rescues';
+    byId('playFloatLabel').textContent = byId('startLabel').textContent;
+    byId('playFloatHint').textContent = byId('startHint').textContent;
+    byId('playFloat').setAttribute('aria-label', byId('startLabel').textContent);
     byId('menuStatus').textContent = rescuing
       ? 'You were caught! Solve the Banana puzzle to get back into the fight.'
       : active ? 'Your run is still alive. Jump back in before the horde spreads.'

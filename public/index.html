@@ -399,6 +399,12 @@
     </section>
     <p id="globalMessage" role="status"></p>
   </main>
+
+  <!-- Floating copy of the menu's play button: slides in whenever the big one is scrolled out of view -->
+  <button id="playFloat" type="button" class="play-btn play-float" aria-label="Start survival" inert>
+    <span class="play-icon" aria-hidden="true"><svg class="ico"><use href="#i-play"/></svg></span>
+    <span><strong id="playFloatLabel">Start survival</strong><small id="playFloatHint">3 stages · 3 rescues</small></span>
+  </button>
   <script src="/js/weapons.js" defer></script>
   <script src="/js/avatars.js" defer></script>
   <script src="/js/player.js" defer></script>
