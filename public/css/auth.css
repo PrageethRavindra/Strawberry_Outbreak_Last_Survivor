@@ -213,3 +213,11 @@
   .auth-card, .auth-logo, .auth-card.shake, .auth-step { animation: none; }
   .auth-tab-indicator { transition: none; }
 }
+
+/* Sign in with Google */
+.google-signin { margin-top: 18px; }
+.auth-divider { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; color: var(--muted); font: 700 11px var(--display); letter-spacing: 2px; text-transform: uppercase; }
+.auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.google-button { display: flex; justify-content: center; min-height: 44px; transition: opacity .2s; }
+.google-signin.busy .google-button { opacity: .45; pointer-events: none; }
+.google-note { text-align: center; }

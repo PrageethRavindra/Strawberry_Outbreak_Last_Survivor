@@ -61,7 +61,7 @@
     show('resultScreen');
   }
 
-  // Runs once the emailed code was verified (step 2) and the player is logged in.
+  // Runs once the player is logged in: after the emailed code (step 2) or a Google sign-in.
   window.AuthUI.onAuthenticated(user => {
     player = user;
     byId('accountName').textContent = player.username;

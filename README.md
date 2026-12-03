@@ -13,6 +13,21 @@ CIS046-3 Software for Enterprise assignment.
 - A maximum of three revivals is allowed per run.
 - The fourth death ends the game.
 
+## Sign in with Google
+
+Players can sign up or log in with **Continue with Google** as well as with a player name and password.
+
+- Set `GOOGLE_CLIENT_ID` in `.env` (see `.env.example` for the Google Cloud steps) and restart the server.
+  While it is empty, the Google button is hidden.
+- In Google Cloud, add the address players open (e.g. `https://localhost:3443`) under **Authorized JavaScript origins**.
+- The server checks every Google ID token with Google's official `google-auth-library` (signature, issuer,
+  audience = our client ID, expiry), then requires a Google-verified email and a one-time nonce stored in the
+  player's session, so a token cannot be replayed or used for another site.
+- First sign-in: if an account already uses that email it is linked to the Google account; otherwise a new
+  account is created with a player name taken from the Google name (a number is added if it is taken) and the
+  avatar picked on the Sign up tab. Google accounts skip the emailed code because Google has verified the email.
+- New Google accounts have no password, so they always log in with Google.
+
 ## Armory (weapons)
 
 Every survivor can carry one of five weapons. The equipped weapon is shown in the avatar's hands on the menu,
@@ -51,7 +66,7 @@ A database from the game's earlier name (`data/strawberry.db`) is renamed automa
 
 | Table | Contents |
 |---|---|
-| `users` | Player accounts (username is unique, case-insensitive; passwords stored as bcrypt hashes) |
+| `users` | Player accounts (username is unique, case-insensitive; passwords stored as bcrypt hashes; `google_id` links a Google account) |
 | `runs` | Every game run: stage, status, revivals used, pending puzzle, score |
 | `rescue_attempts` | Every Banana puzzle answer: question, correct solution, player's answer, correct or not |
 | `scores` | Leaderboard entries for won runs |

@@ -75,14 +75,16 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_scores_score ON scores(score DESC);
 `);
 
-// Upgrade older databases (avatar, email and weapon columns), plus the newer tables.
+// Upgrade older databases (avatar, email, weapon and google_id columns), plus the newer tables.
 const userColumns = db.prepare('PRAGMA table_info(users)').all().map(column => column.name);
 if (!userColumns.includes('avatar')) db.exec("ALTER TABLE users ADD COLUMN avatar TEXT NOT NULL DEFAULT 'soldier'");
 if (!userColumns.includes('email')) db.exec('ALTER TABLE users ADD COLUMN email TEXT');
 if (!userColumns.includes('email_verified')) db.exec('ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0');
 if (!userColumns.includes('weapon')) db.exec("ALTER TABLE users ADD COLUMN weapon TEXT NOT NULL DEFAULT 'blaster'");
+if (!userColumns.includes('google_id')) db.exec('ALTER TABLE users ADD COLUMN google_id TEXT');
 db.exec(`
   CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users(email COLLATE NOCASE);
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google ON users(google_id);
 
   CREATE TABLE IF NOT EXISTS verification_codes (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,

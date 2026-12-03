@@ -441,6 +441,7 @@
     setBusy(false);
     setMode(mode, false);
     loadTop();
+    setupGoogle();
     (username.value ? password : username).focus();
   }
 
@@ -451,6 +452,70 @@
   function resume(pending) {
     if (pending.purpose === 'add-email' && !pending.email) return showAddEmail();
     showVerify({ email: pending.email, purpose: pending.purpose });
+  }
+
+  // ---- Sign in with Google ------------------------------------------------
+  // Google's script is only loaded when the server has a client ID. Every attempt uses a fresh
+  // one-time nonce from the server, so the button is set up again each time the screen is shown.
+  const googleBox = $('googleSignIn');
+  let googleScript = null;
+  let googleSetup = 0;
+
+  function loadGoogleScript() {
+    if (window.google && window.google.accounts && window.google.accounts.id) return Promise.resolve();
+    if (!googleScript) {
+      googleScript = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://accounts.google.com/gsi/client?hl=en';
+        script.async = true;
+        script.onload = resolve;
+        script.onerror = () => { googleScript = null; reject(new Error('Google sign-in could not be loaded')); };
+        document.head.append(script);
+      });
+    }
+    return googleScript;
+  }
+
+  async function setupGoogle() {
+    const attempt = ++googleSetup;
+    try {
+      const config = await window.GameApi.get('/api/auth/google');
+      if (!config.enabled) { googleBox.hidden = true; return; }
+      await loadGoogleScript();
+      if (attempt !== googleSetup) return; // a newer setup started meanwhile
+      window.google.accounts.id.initialize({
+        client_id: config.clientId,
+        nonce: config.nonce,
+        callback: onGoogleCredential,
+        ux_mode: 'popup',
+        auto_select: false,
+        cancel_on_tap_outside: true,
+        itp_support: true
+      });
+      googleBox.hidden = false;
+      const width = Math.round(Math.min(400, Math.max(220, $('authForm').clientWidth || 320)));
+      window.google.accounts.id.renderButton($('googleButton'), {
+        type: 'standard', theme: 'filled_black', size: 'large', shape: 'pill',
+        text: 'continue_with', logo_alignment: 'left', locale: 'en', width
+      });
+    } catch {
+      if (attempt === googleSetup) googleBox.hidden = true; // offline or blocked: password login still works
+    }
+  }
+
+  async function onGoogleCredential(response) {
+    clearError();
+    googleBox.classList.add('busy');
+    try {
+      // The avatar picked on the Sign up tab is used if a new account is created.
+      const data = await window.GameApi.post('/api/auth/google', { credential: response.credential, avatar: signupAvatar.value });
+      handleResponse(data);
+    } catch (error) {
+      showError(error.message);
+      setupGoogle(); // the nonce was used up: get a fresh one for the next try
+    } finally {
+      googleBox.classList.remove('busy');
+    }
   }
 
   setMode(mode, false);

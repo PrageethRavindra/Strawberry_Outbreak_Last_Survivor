@@ -12,6 +12,7 @@ const stats = require('./src/stats');
 const verification = require('./src/verification');
 const mailer = require('./src/mailer');
 const armory = require('./src/armory');
+const google = require('./src/google');
 const { SqliteStore, sessionSecret } = require('./src/session-store');
 
 const app = express();
@@ -129,6 +130,31 @@ app.post('/api/auth/resend', async (req, res) => {
     const pending = pendingOf(req);
     if (!pending || !pending.email) return res.status(401).json({ error: 'Your verification expired. Please log in again.' });
     await beginVerification(req, res, { id: pending.userId, username: pending.username }, pending.purpose, pending.email);
+  } catch (error) { respondError(res, error); }
+});
+
+// ---- Sign in / sign up with Google ----
+// 1. The browser asks for the settings; the server stores a one-time nonce in the session.
+// 2. Google's button returns an ID token containing that nonce; the server verifies the token
+//    with Google, logs in the linked account (or links / creates one) and starts a new session.
+// Google has already verified the email address, so no emailed code is needed here.
+app.get('/api/auth/google', (req, res) => {
+  if (!google.configured()) return res.json({ enabled: false });
+  const nonce = google.newNonce();
+  req.session.googleNonce = nonce;
+  res.json({ enabled: true, clientId: google.clientId(), nonce: nonce.value });
+});
+
+app.post('/api/auth/google', async (req, res) => {
+  try {
+    const expected = req.session.googleNonce;
+    delete req.session.googleNonce; // one attempt per nonce, whatever the outcome
+    const profile = await google.verifyCredential(req.body.credential, expected);
+    const { user, created } = await auth.googleSignIn(profile, req.body.avatar);
+    if (!user) throw new Error('Account not found');
+    await regenerate(req); // new session id for the logged-in session (prevents session fixation)
+    req.session.user = user;
+    res.json({ user, created });
   } catch (error) { respondError(res, error); }
 });
 
