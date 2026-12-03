@@ -195,6 +195,26 @@
 .link-btn { margin: 0; padding: 2px 4px; background: none; color: var(--cyan); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .link-btn:hover { color: #fff; }
 
+/* Sign up on wide screens: a landscape card with a two-column form */
+@media (min-width: 1000px) {
+  .auth[data-mode="register"] .auth-card { width: 100%; grid-template-columns: minmax(300px, .72fr) 1.5fr; }
+  .auth[data-mode="register"] .auth-hero { padding: 34px 32px; }
+  .auth[data-mode="register"] .auth-hero .neon-title { font-size: 42px; }
+  .auth[data-mode="register"] .auth-features { margin-top: 24px; gap: 14px; }
+  .auth[data-mode="register"] .auth-top { display: none; }
+  .auth[data-mode="register"] .auth-panel h2 { margin-top: 20px; }
+  .auth[data-mode="register"] .auth-sub { margin-bottom: 18px; }
+
+  .auth[data-mode="register"] #authForm { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; align-items: start; }
+  .auth[data-mode="register"] #authForm > * { grid-column: 1 / -1; }
+  /* Player name | Email, then Password | Confirm password */
+  .auth[data-mode="register"] #authForm > .field:nth-child(-n+4) { grid-column: auto; }
+  .auth[data-mode="register"] .avatar-row { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+
+  .auth[data-mode="register"] .google-signin { margin-top: 14px; }
+  .auth[data-mode="register"] .auth-divider { margin-bottom: 12px; }
+}
+
 /* Tablet / phone */
 @media (max-width: 780px) {
   .auth-card { grid-template-columns: 1fr; }
@@ -214,10 +234,40 @@
   .auth-tab-indicator { transition: none; }
 }
 
-/* Sign in with Google */
+/* Sign in with Google: Google's official button inside a neon gradient frame */
 .google-signin { margin-top: 18px; }
-.auth-divider { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; color: var(--muted); font: 700 11px var(--display); letter-spacing: 2px; text-transform: uppercase; }
-.auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
-.google-button { display: flex; justify-content: center; min-height: 44px; transition: opacity .2s; }
-.google-signin.busy .google-button { opacity: .45; pointer-events: none; }
-.google-note { text-align: center; }
+.auth-divider { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; color: var(--muted); font: 700 10.5px var(--display); letter-spacing: 2px; text-transform: uppercase; white-space: nowrap; }
+.auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; }
+.auth-divider::before { background: linear-gradient(90deg, transparent, rgba(34, 225, 255, .45)); }
+.auth-divider::after { background: linear-gradient(90deg, rgba(255, 62, 165, .45), transparent); }
+
+.google-frame {
+  position: relative; width: fit-content; max-width: 100%; margin: 0 auto; padding: 2px; border-radius: 999px;
+  background: linear-gradient(110deg, #22e1ff, #b86bff, #ff3ea5, #ffd23f, #22e1ff) 0 0 / 300% 100%;
+  box-shadow: 0 12px 30px -16px rgba(184, 107, 255, .9);
+  transition: transform .2s ease, box-shadow .2s ease, opacity .2s;
+  animation: google-ring 8s linear infinite;
+}
+.google-frame::after { /* soft halo that brightens on hover */
+  content: ''; position: absolute; inset: -6px; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: inherit; filter: blur(14px); opacity: .25; transition: opacity .2s;
+}
+.google-frame:hover, .google-frame:focus-within { transform: translateY(-2px); box-shadow: 0 16px 34px -14px rgba(34, 225, 255, .9); }
+.google-frame:hover::after, .google-frame:focus-within::after { opacity: .6; }
+@keyframes google-ring { to { background-position: 300% 0; } }
+.google-button {
+  display: flex; justify-content: center; align-items: center; min-height: 40px;
+  border-radius: 999px; background: #131314; overflow: hidden;
+}
+.google-signin.busy .google-frame { opacity: .45; pointer-events: none; animation-duration: 1.5s; }
+
+.google-perks { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 14px; margin: 14px 0 0; padding: 0; list-style: none; }
+.google-perks li { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12.5px; }
+.google-perks li::before {
+  content: '✓'; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%;
+  font-size: 10px; font-weight: 800; color: #0b0d22; background: var(--toxic); box-shadow: 0 0 10px -2px var(--toxic);
+}
+@media (prefers-reduced-motion: reduce) {
+  .google-frame { animation: none; transition: none; }
+  .google-frame:hover, .google-frame:focus-within { transform: none; }
+}

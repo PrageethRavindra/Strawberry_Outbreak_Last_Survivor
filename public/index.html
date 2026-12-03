@@ -143,10 +143,14 @@
 
             <!-- Shown only when the server has GOOGLE_CLIENT_ID set -->
             <div class="google-signin" id="googleSignIn" hidden>
-              <div class="auth-divider"><span>or</span></div>
-              <div class="google-button" id="googleButton"></div>
-              <p class="hint google-note" id="googleNote">Sign up or log in with one click. Google has already verified
-                your email, so no code is needed.</p>
+              <div class="auth-divider"><span>or continue with</span></div>
+              <!-- Google draws the button itself (official branding); we only frame it -->
+              <div class="google-frame">
+                <div class="google-button" id="googleButton"></div>
+              </div>
+              <ul class="google-perks" id="googleNote" aria-label="Google sign-in benefits">
+                <li>One click</li><li>No password</li><li>No email code</li>
+              </ul>
             </div>
 
             <p class="auth-switch"><span id="switchText">New here?</span>
