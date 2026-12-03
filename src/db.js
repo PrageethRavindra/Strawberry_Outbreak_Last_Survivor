@@ -3,7 +3,8 @@ const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
 
 // SQLite database (built into Node.js 22.5+). Location can be overridden with DB_FILE or DATA_DIR.
-const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
+// On Vercel the app folder (/var/task) is read-only; /tmp is the only writable place (and it is temporary).
+const DATA_DIR = process.env.DATA_DIR || (process.env.VERCEL ? '/tmp/data' : path.join(__dirname, '..', 'data'));
 const DB_FILE = process.env.DB_FILE || defaultDbFile();
 
 // The game used to be called "Strawberry Outbreak" and kept its data in strawberry.db.
